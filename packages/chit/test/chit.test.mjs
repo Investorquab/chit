@@ -320,3 +320,11 @@ test("the key resolver stops reading a key set larger than its limit", async () 
   const resolve = wellKnownKeyResolver({ fetchImpl, maxBytes: 65536 });
   assert.equal(await resolve({ iss: "https://big.example", kid: "k", alg: "ES256" }), null);
 });
+
+test("the README's quickstart runs and prints what it promises", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const out = execFileSync(process.execPath, [new URL("../examples/quickstart.mjs", import.meta.url).pathname], { encoding: "utf8" });
+  assert.match(out, /^true format pass, signature pass, chain pass, audience pass, time pass, capability pass$/m);
+  assert.match(out, /^false capability amountUsd 700 is more than the 600 this chit allows$/m);
+  assert.match(out, /^SD-0001 false this chit has been used once already$/m);
+});

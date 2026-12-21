@@ -65,7 +65,7 @@ No other claims are allowed.
 - **`do`:** the action, a name of 1 to 80 letters, digits, `_`, `.` or `-`.
 - **`max`:** argument name → the largest number allowed.
 - **`in`:** argument name → the list of allowed values (strings, numbers or booleans; 1 to 100 of them).
-- **`uses`:** how many times a receiving site accepts this chit for this action. It is counted per first link's `id` and action, so passing on a new link does not reset the count.
+- **`uses`:** how many times a receiving site accepts this chit for this action. It is counted per first link's issuer, `id` and action, so passing on a new link does not reset the count, and a chit from another issuer that reuses the same `id` cannot spend it.
 
 A request `{do, args}` is allowed by a capability when `do` matches, every `max` argument
 is present and not above its limit, and every `in` argument is present and listed.
@@ -97,7 +97,7 @@ The checks run in this order and stop at the first failure:
 4. **Audience:** the last link's `aud` names this site (or is `*`).
 5. **Time:** now is at or after `nbf` (with 60 seconds of clock skew) and before `exp`.
 6. **Capability:** a capability of the last link allows the request.
-7. **Uses:** if that capability sets `uses`, this site has accepted fewer than that many requests for the same first-link `id` and action.
+7. **Uses:** if that capability sets `uses`, this site has accepted fewer than that many requests for the same first-link issuer, `id` and action. A site may also count a use for a request it refuses on its own rules after the chit passed, such as a price below a private minimum, so a caller cannot search for that minimum one request at a time.
 
 ## What a chit does not do
 
