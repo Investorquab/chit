@@ -1,0 +1,10 @@
+{
+  "name": "chit-workspace",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "bash scripts/check.sh",
+    "conformance": "bash scripts/agentify-tools.sh && node .cache/agentic-web/conformance/check_site.mjs"
+  }
+}
