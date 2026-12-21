@@ -251,3 +251,13 @@ test("a chit stays small enough to pass between sites", async () => {
   assert.ok(narrowed.length < 1400, `two links are ${narrowed.length} characters`);
   assert.equal(typeof bytesToBase64url(new Uint8Array([1])), "string");
 });
+
+test("plain http is allowed only for this computer's own names", async () => {
+  const { normalizeOrigin } = await import("../src/token.js");
+  for (const ok of ["http://localhost:8092", "http://127.0.0.1:8091", "http://brand.localhost:8092", "http://[::1]:1"]) {
+    assert.equal(normalizeOrigin(ok + "/x"), ok);
+  }
+  for (const bad of ["http://example.com", "http://localhost.evil.example", "http://evil.localhost.example", "ftp://localhost"]) {
+    assert.throws(() => normalizeOrigin(bad), /must use https/);
+  }
+});

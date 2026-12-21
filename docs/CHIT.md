@@ -47,7 +47,7 @@ header.claims.signature[~header.claims.signature]...
 | --- | --- |
 | `v` | Format version, `1`. |
 | `id` | 8 to 64 base64url characters, random. |
-| `iss` | The signer's origin: `https://`, or `http://` on localhost only. A bare origin, with no path. |
+| `iss` | The signer's origin: `https://`, or `http://` on this computer only (`localhost`, `*.localhost`, `127.0.0.1`, `[::1]`). A bare origin, with no path. |
 | `aud` | 1 to 50 bare origins that may act on this chit or pass it on, or `["*"]` for any site. |
 | `can` | 1 to 20 capabilities (below). |
 | `nbf`, `exp` | Valid from `nbf` until before `exp`, in whole seconds since 1970. |

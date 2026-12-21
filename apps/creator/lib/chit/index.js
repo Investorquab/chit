@@ -1,0 +1,9 @@
+// Chit: signed, limited, expiring permissions for AI agents, checked by the site that
+// receives them, and narrower at every hop.
+
+export { generateSigningKey, keySetDocument, keyId, publicJwk } from "./keys.js";
+export { issue, narrow, decode, normalizeOrigin, ChitFormatError, MAX_LINKS } from "./token.js";
+export { verify, CLOCK_SKEW_SECONDS } from "./verify.js";
+export { normalizeCapability, covers, allows, match, CapabilityError } from "./capabilities.js";
+export { staticKeyResolver, wellKnownKeyResolver, KEY_SET_PATH } from "./resolve.js";
+export { createGuard, MemoryUseLedger } from "./guard.js";

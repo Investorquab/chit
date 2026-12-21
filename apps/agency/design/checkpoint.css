@@ -1,0 +1,72 @@
+/* Checkpoint: the shared look of the Chit demo sites.
+   Orange (--signal) marks the chit and nothing else. A status is always a word as well
+   as a colour. The chit crossing is the only animation. */
+
+@font-face { font-family: "Hanken Grotesk"; src: url("fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Martian Mono"; src: url("fonts/martian-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Martian Mono"; src: url("fonts/martian-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --bg: #FFFFFF;
+  --ink: #0D0E10;
+  --soft: #61646B;
+  --rule: #E3E4E7;
+  --panel: #F4F5F6;
+  --signal: #FF4F00;
+  --pass: #0B7A43;
+  --pass-bg: #E6F3EC;
+  --fail: #D1121C;
+  --fail-bg: #FCE8E9;
+  --sans: "Hanken Grotesk", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.cp-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--rule); }
+.cp-brand { display: flex; gap: 10px; align-items: center; font: 800 20px/1 var(--sans); letter-spacing: -0.02em; text-decoration: none; }
+.cp-demo { font: 400 12px/1 var(--mono); color: var(--soft); }
+.cp-main { max-width: 640px; margin: 0 auto; padding: 32px 24px 48px; display: grid; gap: 24px; }
+.cp-title { font: 800 32px/1.1 var(--sans); letter-spacing: -0.03em; }
+.cp-sub { color: var(--soft); font-size: 18px; }
+.cp-label { font: 600 12px/1 var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 8px; }
+.cp-panel { border: 1.5px solid var(--ink); border-radius: 10px; padding: 16px; }
+.cp-origin { font: 400 12px/1.4 var(--mono); }
+
+.cp-chip { background: var(--signal); color: #fff; border-radius: 8px; padding: 12px; font: 600 12px/1.6 var(--mono); box-shadow: 0 6px 0 -2px var(--ink); }
+.cp-chip b { display: block; font: 800 16px/1.3 var(--sans); }
+.cp-chip.is-bad { background: #fff; color: var(--fail); box-shadow: inset 0 0 0 2px var(--fail); }
+
+.cp-checks { font: 400 12.5px/1.3 var(--mono); border-top: 1px solid var(--rule); }
+.cp-check { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.cp-check span:first-child { overflow-wrap: anywhere; }
+.cp-check .is-pass { color: var(--pass); font-weight: 600; }
+.cp-check .is-fail { color: var(--fail); font-weight: 600; }
+
+.cp-verdict { padding: 12px 14px; border-radius: 8px; font: 700 16px/1.4 var(--sans); }
+.cp-verdict.is-ok { background: var(--pass-bg); color: var(--pass); }
+.cp-verdict.is-no { background: var(--fail-bg); color: var(--fail); }
+
+.cp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.cp-btn { appearance: none; border: 0; cursor: pointer; background: var(--ink); color: #fff; padding: 13px 20px; font: 700 16px/1 var(--sans); border-radius: 6px; text-decoration: none; }
+.cp-btn:hover { background: #2A2C31; }
+.cp-btn.is-outline { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.cp-btn.is-outline:hover { background: var(--panel); }
+.cp-btn[disabled] { opacity: 0.55; cursor: progress; }
+
+.cp-reveal > * { animation: cp-in 1ms both; }
+.cp-reveal > * { animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes cp-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cp-reveal > * { animation: none; } }
+
+@media (max-width: 600px) {
+  .cp-header { padding: 12px 16px; }
+  .cp-main { padding: 24px 16px 40px; }
+  .cp-title { font-size: 26px; }
+}

@@ -10,6 +10,14 @@ for hocon in "$ROOT"/apps/*/*.hocon; do
   echo "== network check: ${app#$ROOT/}"
   node "$BUILD" "$hocon" --manifest "$app/agent-manifest.json" --check
 done
+for site in "$ROOT"/apps/*/; do
+  site="${site%/}"
+  [ -d "$site/lib/chit" ] || continue
+  echo "== shared copies: ${site#$ROOT/}"
+  if ! diff -rq -x LICENSE "$ROOT/packages/chit/src" "$site/lib/chit" || ! diff -rq "$ROOT/design" "$site/design" || ! diff -rq "$ROOT/demo" "$site/demo"; then
+    echo "out of date: run scripts/sync-shared.sh"; exit 1
+  fi
+done
 shopt -s nullglob globstar
 tests=("$ROOT"/packages/*/test/**/*.test.mjs "$ROOT"/apps/*/test/**/*.test.mjs)
 if [ ${#tests[@]} -gt 0 ]; then node --test "${tests[@]}"; else echo "== no tests yet"; fi

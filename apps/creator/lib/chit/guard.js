@@ -1,0 +1,72 @@
+// Guard a site action with a chit: verify, enforce "uses", then run the action.
+//
+//   const guard = createGuard({ origin: "https://lena.sponsordesk.app", resolveKey });
+//   const outcome = await guard.run(chit, { do: "sponsor.offer", args }, () => saveOffer(args));
+//
+// Uses are counted per original chit and action, on this site, so a site in the middle
+// of the chain cannot reset the count by issuing fresh narrower links.
+
+import { verify } from "./verify.js";
+
+/** In-memory use counts. Fine for one browser page or one server process; use shared storage across processes. */
+export class MemoryUseLedger {
+  constructor() {
+    this.counts = new Map();
+  }
+
+  async reserve(key, limit) {
+    const used = this.counts.get(key) ?? 0;
+    if (used >= limit) return { ok: false, used };
+    this.counts.set(key, used + 1);
+    return { ok: true, used: used + 1 };
+  }
+
+  async release(key) {
+    const used = this.counts.get(key) ?? 0;
+    if (used > 0) this.counts.set(key, used - 1);
+  }
+}
+
+export function useKey(verification, request) {
+  return `${verification.chit.rootId}:${request.do}`;
+}
+
+export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger(), now } = {}) {
+  async function check(token, request) {
+    return verify(token, { audience: origin, request, resolveKey, now: typeof now === "function" ? now() : now });
+  }
+
+  /**
+   * Verify, reserve a use when the capability limits uses, and run the action.
+   * The use is given back when the action throws or returns {ok: false}.
+   *
+   * :return: {ok, reason, checks, chit, result}.
+   */
+  async function run(token, request, action) {
+    const verification = await check(token, request);
+    if (!verification.ok) return verification;
+    const limit = verification.cap.uses;
+    const key = limit === undefined ? null : useKey(verification, request);
+    if (key) {
+      const reservation = await ledger.reserve(key, limit);
+      const detail = `${Math.min(reservation.used, limit)} of ${limit}`;
+      if (!reservation.ok) {
+        const reason = `this chit has been used ${limit === 1 ? "once already" : `${limit} times already`}`;
+        verification.checks.push({ id: "uses", label: "uses", ok: false, detail: reason });
+        return { ...verification, ok: false, reason, failed: "uses" };
+      }
+      verification.checks.push({ id: "uses", label: "uses", ok: true, detail });
+    }
+    let result;
+    try {
+      result = await action(verification);
+    } catch (error) {
+      if (key) await ledger.release(key);
+      throw error;
+    }
+    if (key && result && result.ok === false) await ledger.release(key);
+    return { ...verification, result };
+  }
+
+  return { check, run };
+}

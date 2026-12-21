@@ -1,0 +1,152 @@
+// Verify a chit for one request, on the site that receives it.
+//
+// verify() never throws for a bad chit: it returns {ok: false, reason, checks}, where
+// checks lists each check that ran, in order, with plain-word details, so a page can
+// show exactly why a request was accepted or refused.
+
+import { decodeLink, splitLinks, normalizeOrigin, ChitFormatError, VERSION, MAX_LINKS } from "./token.js";
+import { importPublicKey, verifyBytes, keyId, ALGORITHMS } from "./keys.js";
+import { covers, match, normalizeCapability } from "./capabilities.js";
+import { sha256Base64url, utf8 } from "./encoding.js";
+
+export const CLOCK_SKEW_SECONDS = 60;
+
+const CHECK_LABELS = {
+  format: "format",
+  signature: "signature",
+  chain: "chain",
+  audience: "audience",
+  time: "time",
+  capability: "capability",
+};
+
+function validateClaims(claims) {
+  const allowed = new Set(["v", "id", "iss", "aud", "can", "nbf", "exp", "note", "prf"]);
+  for (const key of Object.keys(claims)) if (!allowed.has(key)) throw new ChitFormatError(`unknown claim "${key}"`);
+  if (claims.v !== VERSION) throw new ChitFormatError("wrong version");
+  if (typeof claims.id !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(claims.id)) throw new ChitFormatError("bad id");
+  if (normalizeOrigin(claims.iss) !== claims.iss) throw new ChitFormatError("issuer must be a bare origin");
+  if (!Array.isArray(claims.aud) || claims.aud.length === 0 || claims.aud.length > 50) throw new ChitFormatError("bad audience");
+  for (const entry of claims.aud) if (entry !== "*" && normalizeOrigin(entry) !== entry) throw new ChitFormatError("audience entries must be bare origins");
+  if (!Array.isArray(claims.can) || claims.can.length === 0 || claims.can.length > 20) throw new ChitFormatError("bad capabilities");
+  claims.can.forEach(normalizeCapability);
+  if (!Number.isInteger(claims.nbf) || !Number.isInteger(claims.exp) || claims.exp <= claims.nbf) throw new ChitFormatError("bad validity window");
+  if (claims.note !== undefined && (typeof claims.note !== "string" || claims.note.length > 280)) throw new ChitFormatError("bad note");
+  if (claims.prf !== undefined && typeof claims.prf !== "string") throw new ChitFormatError("bad prf");
+}
+
+function audienceIncludes(aud, origin) {
+  return aud.includes("*") || aud.includes(origin);
+}
+
+function audienceWithin(child, parent) {
+  if (parent.includes("*")) return true;
+  return child.every((entry) => entry !== "*" && parent.includes(entry));
+}
+
+/**
+ * Verify a chit for one request.
+ *
+ * :param token: The chit string.
+ * :param audience: This site's own origin. The chit must name it.
+ * :param request: {do, args}: the action and its arguments.
+ * :param resolveKey: async ({iss, kid, alg}) => public JWK, or null when unknown.
+ * :param now: Seconds since 1970; defaults to the current time.
+ * :return: {ok, reason, checks, chit, cap}.
+ */
+export async function verify(token, { audience, request, resolveKey, now } = {}) {
+  const checks = [];
+  const fail = (id, reason, extra = {}) => {
+    checks.push({ id, label: CHECK_LABELS[id], ok: false, detail: reason });
+    return { ok: false, reason, failed: id, checks, ...extra };
+  };
+  const pass = (id, detail) => checks.push({ id, label: CHECK_LABELS[id], ok: true, detail });
+  const time = Math.floor(now ?? Date.now() / 1000);
+
+  // 1. Format.
+  let links;
+  let origin;
+  try {
+    origin = normalizeOrigin(audience);
+    if (!request || typeof request.do !== "string") throw new ChitFormatError("the request must name an action");
+    links = splitLinks(token).map(decodeLink);
+    links.forEach((link) => validateClaims(link.claims));
+  } catch (error) {
+    return fail("format", error instanceof ChitFormatError || error instanceof TypeError ? `not a valid chit: ${error.message}` : "not a valid chit");
+  }
+  if (typeof resolveKey !== "function") return fail("format", "no key resolver was given");
+  pass("format", links.length === 1 ? "one signed link" : `${links.length} signed links`);
+
+  // 2. Signatures, each with the key its issuer publishes.
+  for (const [index, link] of links.entries()) {
+    const { alg, kid } = link.header;
+    const who = link.claims.iss;
+    if (!ALGORITHMS[alg]) return fail("signature", `link ${index + 1} uses an algorithm chit does not accept ("${alg}")`);
+    let jwk;
+    try {
+      jwk = await resolveKey({ iss: who, kid, alg });
+    } catch {
+      jwk = null;
+    }
+    if (!jwk) return fail("signature", `${who} does not publish the key that signed link ${index + 1}`);
+    let valid = false;
+    try {
+      if ((await keyId(jwk)) !== kid) return fail("signature", `the key ${who} returned does not match the key id in link ${index + 1}`);
+      const publicKey = await importPublicKey(alg, jwk);
+      valid = await verifyBytes(alg, publicKey, link.signature, utf8(link.signingInput));
+    } catch {
+      valid = false;
+    }
+    if (!valid) return fail("signature", `link ${index + 1} was not signed by ${who}, or was changed after signing`);
+  }
+  pass("signature", links.length === 1 ? `signed by ${links[0].claims.iss}` : `signed by ${links.map((link) => link.claims.iss).join(", then ")}`);
+
+  // 3. Chain: every later link is a narrower copy issued by a site the link before named.
+  if (links[0].claims.prf !== undefined) return fail("chain", "the first link must not point to a parent");
+  for (let i = 1; i < links.length; i++) {
+    const parent = links[i - 1].claims;
+    const child = links[i].claims;
+    const step = `link ${i + 1}`;
+    if (child.prf !== (await sha256Base64url(links[i - 1].raw))) return fail("chain", `${step} does not point to the link before it`);
+    if (!audienceIncludes(parent.aud, child.iss)) return fail("chain", `${child.iss} was not allowed to pass this chit on`);
+    if (!audienceWithin(child.aud, parent.aud)) return fail("chain", `${step} adds sites the link before did not allow`);
+    if (child.nbf < parent.nbf || child.exp > parent.exp) return fail("chain", `${step} is valid for longer than the link before`);
+    for (const cap of child.can) {
+      if (!parent.can.some((parentCap) => covers(parentCap, cap))) {
+        return fail("chain", `${step} allows more than the link before ("${cap.do}" is wider)`);
+      }
+    }
+  }
+  if (links.length > MAX_LINKS) return fail("chain", "too many links");
+  pass("chain", links.length === 1 ? "issued directly, nothing to narrow" : `each of ${links.length - 1} later links is narrower than the one before`);
+
+  const leaf = links.at(-1).claims;
+  const root = links[0].claims;
+  const chit = {
+    id: leaf.id,
+    rootId: root.id,
+    issuer: root.iss,
+    signers: links.map((link) => link.claims.iss),
+    aud: leaf.aud,
+    can: leaf.can,
+    nbf: leaf.nbf,
+    exp: leaf.exp,
+    note: root.note,
+  };
+
+  // 4. Audience: this site is one the chit names.
+  if (!audienceIncludes(leaf.aud, origin)) return fail("audience", `this chit is not for ${origin}`, { chit });
+  pass("audience", leaf.aud.includes("*") ? "any site" : origin);
+
+  // 5. Time.
+  if (time + CLOCK_SKEW_SECONDS < leaf.nbf) return fail("time", "this chit is not valid yet", { chit });
+  if (time >= leaf.exp) return fail("time", `this chit expired on ${new Date(leaf.exp * 1000).toISOString()}`, { chit });
+  pass("time", `valid until ${new Date(leaf.exp * 1000).toISOString()}`);
+
+  // 6. Capability: the request fits one of the leaf's capabilities.
+  const found = match(leaf.can, request);
+  if (!found.ok) return fail("capability", found.reason, { chit });
+  pass("capability", `"${request.do}" within its limits`);
+
+  return { ok: true, reason: "allowed", checks, chit, cap: found.cap };
+}

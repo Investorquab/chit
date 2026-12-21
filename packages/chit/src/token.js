@@ -26,7 +26,7 @@ export function normalizeOrigin(value) {
   } catch {
     throw new ChitFormatError(`"${value}" is not a URL`);
   }
-  const local = url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname);
+  const local = url.protocol === "http:" && (LOCAL_HOSTS.has(url.hostname) || url.hostname.endsWith(".localhost"));
   if (url.protocol !== "https:" && !local) throw new ChitFormatError(`"${value}" must use https`);
   return url.origin;
 }
