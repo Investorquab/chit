@@ -23,14 +23,23 @@ Work in progress. What exists today:
     each check, and asks the visitor to confirm;
   - `api/offers.js` (a Vercel function) checks everything again, counts the chit's one
     use and keeps Lena's minimum price private (`server/offers.js`, `server/store.js`).
-- `apps/brand/` and `apps/agency/`: placeholders for the Fernwick Audio brand desk and
-  the Hopwell Media agency, which misbehaves on purpose. Both demo companies are made up.
+- `apps/brand/`: the Fernwick Audio brand desk (a made-up brand), at
+  https://fernwick-desk.vercel.app/. A visitor plays Fernwick's marketing manager:
+  - signs a chit with Fernwick's server key (`api/chits.js`), which signs only within
+    the brand's own ceiling (at most $1,000, one use, at most 7 days). The public key is
+    at `/.well-known/chit-keys.json` (`api/keys.js`);
+  - sends an offer to Lena's desk directly, with no AI model, or asks the brand's
+    assistant, whose network calls Lena's as a partner and passes only the `chit`
+    private field to it. The model reads the chit's limits, never the chit itself.
+- `apps/agency/`: a placeholder for the Hopwell Media agency, which will misbehave on
+  purpose.
 
-A browser test runs the whole crossing on three local origins: within the limit it is
-saved, and a second use, an amount over the limit, a middle site that widened the limit
-and a missing chit are all refused.
+Browser tests run the whole crossing on three local origins, from the brand page's real
+signing to Lena's window and server: within the limit it is saved; a second use, an
+amount over the limit, a format the chit does not list, a middle site that widened the
+limit and a missing chit are all refused.
 
-Not built yet: the brand desk and agency pages, shared storage on the live site, and the
+Not built yet: the agency page, Lena's own page and inbox in the new design, and the
 judges' page.
 
 ## Run it locally

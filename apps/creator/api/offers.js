@@ -5,10 +5,10 @@ import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
 import { CREATOR_HANDLE } from "../script.js";
 import { floorsFromEnv, handleOffer, parseBody } from "../server/offers.js";
 import { storeFromEnv } from "../server/store.js";
-import { LIVE, LOCAL } from "../demo/sites.js";
+import { serverSites } from "../demo/sites.js";
 
 // The origin a chit must name. Fixed, so a preview address checks the same as production.
-const DESK_ORIGIN = process.env.DESK_ORIGIN || (process.env.VERCEL ? LIVE.creator : LOCAL.creator);
+const DESK_ORIGIN = process.env.DESK_ORIGIN || serverSites().creator;
 // Node cannot look up *.localhost names, which the local demo uses. Outside Vercel
 // only, send those requests to this machine directly.
 function localFetch(input, init) {

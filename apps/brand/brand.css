@@ -1,0 +1,76 @@
+/* Fernwick brand desk: layout on top of design/checkpoint.css. */
+
+.brand-sub { font: 500 14px/1 var(--sans); color: var(--soft); letter-spacing: 0; }
+.top-nav { display: flex; gap: 20px; align-items: center; font-size: 15px; }
+.top-nav a { text-decoration: none; }
+.top-nav a:hover { text-decoration: underline; }
+
+.page { max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px; display: grid; gap: 48px; }
+.hero h1 { font: 800 56px/0.98 var(--sans); letter-spacing: -0.045em; max-width: 14ch; margin-bottom: 16px; }
+.hero h1 span { color: var(--signal); }
+.hero .cp-sub { max-width: 62ch; }
+
+.step { display: grid; gap: 16px; }
+.step-head h2 { font: 800 32px/1.1 var(--sans); letter-spacing: -0.03em; }
+.step-head .cp-sub { margin-top: 8px; max-width: 70ch; font-size: 16px; }
+h3 { font: 700 22px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 4px; }
+.small { font-size: 14px; color: var(--soft); }
+
+.sign-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.sign-form { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.field > span, .field > legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 2px; }
+.field small { color: var(--soft); font-size: 13px; }
+.field input, .field select {
+  font: 500 16px/1.2 var(--sans); color: var(--ink); background: #fff;
+  border: 1.5px solid var(--ink); border-radius: 6px; padding: 10px 12px; width: 100%;
+}
+.field input[type=number] { font-family: var(--mono); font-size: 15px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; padding: 4px 0; }
+.check input { margin-top: 4px; accent-color: var(--ink); width: 16px; height: 16px; flex: none; }
+.fixed { font-size: 14px; color: var(--soft); }
+.fixed b { color: var(--ink); }
+
+.chip-col { display: grid; gap: 16px; align-content: start; }
+#chip { display: grid; gap: 2px; padding: 18px; font-size: 13px; transition: transform 700ms cubic-bezier(.2,.8,.2,1); }
+#chip b { font-size: 22px; margin-bottom: 6px; }
+#chip.is-draft { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--signal); }
+#chip:not(.is-draft) { animation: chip-signed 700ms cubic-bezier(.2,.8,.2,1); }
+@keyframes chip-signed { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
+
+.send-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 24px; align-items: start; }
+#send[data-ready="false"] .send-grid { opacity: .55; }
+#send[data-ready="false"] .send-grid::before { content: none; }
+.direct { display: grid; gap: 12px; }
+.direct-form { display: grid; gap: 12px; }
+.direct-open { display: grid; gap: 12px; padding: 14px; border-radius: 8px; background: var(--panel); font-size: 15px; }
+.direct-result { display: grid; gap: 12px; margin-top: 8px; }
+
+/* The runtime's chat, in the Checkpoint palette. */
+#agent-app {
+  --ns-font: var(--sans);
+  --ns-bg: #ffffff;
+  --ns-fg: #0D0E10;
+  --ns-primary: #0D0E10;
+  --ns-accent: #0D0E10;
+  --ns-border: #E3E4E7;
+  --ns-panelbg: #ffffff;
+  --ns-msgbg: #F4F5F6;
+  --ns-muted: #61646B;
+}
+.assistant { margin-top: 0; }
+.assistant-panels { grid-template-columns: minmax(0, 1fr); }
+.assistant-panels [data-ns-slot="agents"] { display: none; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
+#assistant-status { font-size: 14px; color: var(--soft); margin: 8px 0; }
+
+.foot { border-top: 1px solid var(--rule); padding: 24px; display: grid; gap: 4px; font-size: 14px; color: var(--soft); max-width: 1120px; margin: 0 auto; }
+
+@media (max-width: 860px) {
+  .hero h1 { font-size: 40px; }
+  .sign-grid, .send-grid { grid-template-columns: minmax(0, 1fr); }
+  .top-nav .cp-demo, .brand-sub, .nav-long { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chip, #chip:not(.is-draft) { animation: none; transition: none; }
+}

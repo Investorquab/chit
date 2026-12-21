@@ -1,0 +1,77 @@
+{
+  "brand": "Fernwick Brand Desk",
+  "networks": [
+    {
+      "name": "brand_desk",
+      "front_man": "brand_agent",
+      "hocon": "./brand_desk.network.json",
+      "description": "Fernwick Audio's brand desk: finds out about a creator on Sponsor Desk and makes her desk an offer within the chit the brand signed.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What does my chit allow?",
+        "Ask Lena's desk who watches her channel and what formats she offers.",
+        "Offer Lena $720 for an integrated mention.",
+        "Offer Lena $2,000 for a dedicated video."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://sponsordesk-eight.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls Lena's Sponsor Desk, in allowed_peers, only after the visitor agrees on a card."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "brand_desk",
+    "front_man": "brand_agent",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0D0E10"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "brand_desk",
+        "front_man": "brand_agent",
+        "aliases": [
+          "brand_desk",
+          "brand_agent"
+        ],
+        "url": "brand_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_chit"
+    ]
+  }
+}

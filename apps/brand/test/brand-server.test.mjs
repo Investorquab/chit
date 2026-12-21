@@ -1,0 +1,85 @@
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { MemoryKv, UpstashKv, kvFromEnv } from "../demo/kv.js";
+import { POLICY, brandKey, checkRequest, keySet, recentChits, resetKeyCache, signChit, summarize } from "../server/brand.js";
+import { verify, staticKeyResolver } from "../lib/chit/index.js";
+import { LIVE } from "../demo/sites.js";
+
+const ASK = { amountUsd: 800, formats: ["integration"], days: 3, note: "Spring launch" };
+beforeEach(() => resetKeyCache());
+
+test("one key is made once, kept in storage, and published without its private part", async () => {
+  const kv = new MemoryKv();
+  const first = await brandKey(kv);
+  resetKeyCache();
+  const again = await brandKey(kv);
+  assert.equal(first.kid, again.kid);
+  const doc = await keySet(kv);
+  assert.equal(doc.keys.length, 1);
+  assert.equal(doc.keys[0].alg, "ES256");
+  assert.equal(doc.keys[0].jwk.d, undefined);
+  assert.ok(!JSON.stringify(doc).includes('"d"'));
+});
+
+test("a signed chit is for Lena's desk only, within the visitor's limit, and Lena's check accepts it", async () => {
+  const kv = new MemoryKv();
+  const { status, body } = await signChit(ASK, { kv, sites: LIVE });
+  assert.equal(status, 201, body.reason);
+  assert.deepEqual(body.summary.audience, [LIVE.creator]);
+  assert.equal(body.summary.maxAmountUsd, 800);
+  assert.equal(body.summary.uses, 1);
+  const resolveKey = staticKeyResolver({ [LIVE.brand]: await keySet(kv) });
+  const ok = await verify(body.chit, { audience: LIVE.creator, resolveKey, request: { do: "sponsor.offer", args: { creator: "lenatechreviews", format: "integration", amountUsd: 720 } } });
+  assert.equal(ok.ok, true, ok.reason);
+  const over = await verify(body.chit, { audience: LIVE.creator, resolveKey, request: { do: "sponsor.offer", args: { creator: "lenatechreviews", format: "integration", amountUsd: 900 } } });
+  assert.equal(over.failed, "capability");
+  const log = await recentChits(kv);
+  assert.equal(log.length, 1);
+  assert.ok(!JSON.stringify(log).includes(body.chit.split(".")[2]), "the log keeps no token");
+});
+
+test("the agency is in the audience only when the visitor allows it", async () => {
+  const { body } = await signChit({ ...ASK, viaAgency: true }, { kv: new MemoryKv(), sites: LIVE });
+  assert.deepEqual(body.summary.audience, [LIVE.creator, LIVE.agency]);
+});
+
+test("the brand's ceiling holds whatever the visitor asks", () => {
+  assert.match(checkRequest({ ...ASK, amountUsd: POLICY.maxAmountUsd + 1 }).reason, /caps a chit at \$1,000/);
+  assert.match(checkRequest({ ...ASK, formats: ["podcast"] }).reason, /Pick formats/);
+  assert.match(checkRequest({ ...ASK, creator: "someone" }).reason, /lenatechreviews only/);
+  assert.match(checkRequest({ ...ASK, days: 30 }).reason, /1 to 7 days/);
+  assert.match(checkRequest({ ...ASK, amountUsd: "lots" }).reason, /at least \$1/);
+  assert.equal(checkRequest(null).ok, false);
+  assert.equal(checkRequest({ ...ASK, note: "x".repeat(500) }).request.note.length, 120);
+});
+
+test("no storage on Vercel: no chits are signed", async () => {
+  assert.equal(kvFromEnv({ VERCEL: "1" }), null);
+  assert.equal((await signChit(ASK, { kv: null })).status, 503);
+});
+
+test("summaries read the chit's own fields", async () => {
+  const { body } = await signChit({ ...ASK, formats: ["integration", "short"] }, { kv: new MemoryKv(), sites: LIVE });
+  const s = summarize(body.chit);
+  assert.deepEqual(s.formats, ["integration", "short"]);
+  assert.deepEqual(s.creators, ["lenatechreviews"]);
+  assert.equal(s.note, "Spring launch");
+});
+
+test("the Upstash client sends commands as one pipeline with the token", async () => {
+  let sent;
+  const kv = new UpstashKv({ url: "https://db.example/", token: "t", fetchImpl: async (url, init) => {
+    sent = { url, init };
+    return { ok: true, json: async () => [{ result: "OK" }, { result: "v" }] };
+  } });
+  assert.deepEqual(await kv.run([["SET", "k", "v", "NX"], ["GET", "k"]]), ["OK", "v"]);
+  assert.equal(sent.url, "https://db.example/pipeline");
+  assert.equal(sent.init.headers.authorization, "Bearer t");
+});
+
+test("the memory store keeps the last items of a list like Redis", async () => {
+  const kv = new MemoryKv();
+  await kv.run([["RPUSH", "l", "a", "b", "c", "d"], ["LTRIM", "l", -2, -1]]);
+  assert.deepEqual((await kv.run([["LRANGE", "l", 0, -1]]))[0], ["c", "d"]);
+  assert.deepEqual(await kv.run([["SET", "x", "1", "NX"], ["SET", "x", "2", "NX"], ["GET", "x"]]), ["OK", null, "1"]);
+});

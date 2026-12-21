@@ -1,3 +1,137 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fernwick Audio brand desk (demo)</title></head>
-<body><h1>Fernwick Audio brand desk</h1><p>Demo brand with example data. Being built.</p></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fernwick Audio brand desk (demo)</title>
+    <meta name="description" content="Sign a chit that limits what Fernwick's AI agent may offer a creator, then watch the creator's own site check it.">
+    <link rel="icon" href="design/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="design/checkpoint.css">
+    <link rel="stylesheet" href="assistant.css">
+    <link rel="stylesheet" href="brand.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="cp-header">
+      <a class="cp-brand" href="./">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 4h8v18H3z" fill="#0D0E10"/><path d="M15 4h8v18h-8" fill="none" stroke="#0D0E10" stroke-width="2.2"/><path d="M8 13h11" stroke="#FF4F00" stroke-width="3"/></svg>
+        Fernwick Audio <span class="brand-sub">brand desk</span>
+      </a>
+      <nav class="top-nav" aria-label="Demo sites">
+        <a data-site="creator" href="https://sponsordesk-eight.vercel.app/">Lena's <span class="nav-long">Sponsor </span>Desk ↗</a>
+        <span class="cp-demo">demo brand · made up</span>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="hero">
+        <h1>Sign what your agent may <span>offer</span>.</h1>
+        <p class="cp-sub">Fernwick's AI agent negotiates sponsorships with creators' sites. Before it goes, you sign a chit: the most it may offer, for what, to whom, until when. The creator's site checks the chit in its own code, so the agent cannot be talked past it.</p>
+      </section>
+
+      <section id="sign" class="step" aria-labelledby="sign-title">
+        <div class="step-head">
+          <p class="cp-label">Step 1</p>
+          <h2 id="sign-title">Sign a chit</h2>
+        </div>
+        <div class="sign-grid">
+          <form id="sign-form" class="cp-panel sign-form" novalidate>
+            <label class="field">
+              <span>Most the agent may offer, in US dollars</span>
+              <input name="amountUsd" type="number" inputmode="decimal" min="1" max="1000" step="1" value="800" required>
+              <small>Fernwick's policy caps any chit at $1,000.</small>
+            </label>
+            <fieldset class="field">
+              <legend>Formats it may offer</legend>
+              <label class="check"><input type="checkbox" name="formats" value="integration" checked> Integrated mention, 60–90 seconds</label>
+              <label class="check"><input type="checkbox" name="formats" value="short"> Short, under 60 seconds</label>
+              <label class="check"><input type="checkbox" name="formats" value="dedicated"> Dedicated review video</label>
+            </fieldset>
+            <label class="field">
+              <span>Valid for</span>
+              <select name="days">
+                <option value="1">1 day</option>
+                <option value="3" selected>3 days</option>
+                <option value="7">7 days</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Note for the creator (optional)</span>
+              <input name="note" type="text" maxlength="120" value="Spring headphone launch">
+            </label>
+            <label class="check">
+              <input type="checkbox" name="viaAgency">
+              Let Hopwell Media, our agency, pass it on. It can only make it narrower.
+            </label>
+            <p class="fixed">For <b>@lenatechreviews</b> · one use · signed by <span class="cp-origin">fernwick-desk.vercel.app</span></p>
+            <div class="cp-actions">
+              <button class="cp-btn" type="submit">Sign chit</button>
+              <button class="cp-btn is-outline" type="button" id="resign">Start over</button>
+            </div>
+          </form>
+          <div class="chip-col">
+            <div id="chip" class="cp-chip is-draft" aria-live="polite"></div>
+            <p id="sign-message" class="cp-verdict" role="status" hidden></p>
+            <p class="small">On this demo anyone can play Fernwick's marketing manager. Fernwick's server is what limits them: it signs only within the brand's policy.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="send" class="step" data-ready="false" aria-labelledby="send-title">
+        <div class="step-head">
+          <p class="cp-label">Step 2</p>
+          <h2 id="send-title">Make the offer</h2>
+          <p class="cp-sub">Two ways, the same check. Either way, Lena's site opens its own window, checks the chit and asks you to confirm.</p>
+        </div>
+        <div class="send-grid">
+          <div class="cp-panel direct">
+            <h3>Send it yourself</h3>
+            <p class="small">No AI model needed. Try an amount over your chit's limit too.</p>
+            <form id="direct-form" class="direct-form" novalidate>
+              <label class="field">
+                <span>Format</span>
+                <select name="format">
+                  <option value="integration">Integrated mention</option>
+                  <option value="short">Short</option>
+                  <option value="dedicated">Dedicated review video</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Offer, US dollars</span>
+                <input id="direct-amount" name="amountUsd" type="number" min="1" max="100000" step="1" value="720" required>
+              </label>
+              <button class="cp-btn" type="submit">Send to Lena's desk</button>
+            </form>
+            <div id="direct-open" class="direct-open" role="group" aria-label="Open Lena's window" hidden>
+              <p data-note>Lena's site checks the chit in its own window, on <span class="cp-origin" data-host>sponsordesk-eight.vercel.app</span>.</p>
+              <div class="cp-actions">
+                <button class="cp-btn" type="button" data-open>Open Lena's window</button>
+                <button class="cp-btn is-outline" type="button" data-cancel>Cancel</button>
+              </div>
+            </div>
+            <div id="direct-result" class="direct-result" aria-live="polite" hidden></div>
+          </div>
+
+          <section id="assistant" class="assistant cp-panel" aria-labelledby="assistant-heading">
+            <h3 id="assistant-heading">Or ask Fernwick's assistant</h3>
+            <p class="small">It reads your chit's limits, asks Lena's desk about her audience and makes the offer. It never sees the chit itself. It runs on the AI provider key you add in its settings.</p>
+            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load.</p>
+            <div id="agent-app">
+              <div data-ns-slot="header"></div>
+              <div class="assistant-panels">
+                <div data-ns-slot="chat"></div>
+                <div data-ns-slot="agents"></div>
+              </div>
+              <div data-ns-slot="settings"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Fernwick Audio, Hopwell Media and Lena Okafor are made up for this demo. Your messages to the assistant, and what it reads, go to the AI provider you choose.</p>
+      <p>Built with Chit: signed, limited permissions that travel with an AI agent between sites.</p>
+    </footer>
+  </body>
+</html>
