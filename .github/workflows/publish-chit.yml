@@ -1,0 +1,25 @@
+# Publishes packages/chit to npm as agent-chit, with provenance, when a tag such as
+# agent-chit-v0.1.0 is pushed, or by hand from the Actions tab. Needs the repository
+# secret NPM_TOKEN: an npm granular access token that can publish.
+name: Publish agent-chit
+on:
+  push:
+    tags: ["agent-chit-v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: node --test packages/chit/test/chit.test.mjs
+      - run: npm publish --provenance --access public
+        working-directory: packages/chit
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -12,7 +12,8 @@ the middle can pass on a narrower copy, signed with its own key, never a wider o
 - ES256 (P-256) and EdDSA (Ed25519).
 - Each issuer publishes its public keys at `/.well-known/chit-keys.json` on its own
   origin, so a chit is tied to a domain, not to an account anywhere.
-- The format is specified in [docs/CHIT.md](../../docs/CHIT.md).
+- Live demo across three sites: https://sponsordesk-eight.vercel.app/judges
+- The format is specified in [docs/CHIT.md](https://github.com/Investorquab/chit/blob/main/docs/CHIT.md).
 
 ## Example
 
@@ -81,7 +82,7 @@ given back when the action fails, unless it returns `{ ok: false, spendUse: true
 It is a bearer token within its audience, limits and uses: keep audiences narrow and
 expiry short. It does not replace the person's confirmation before an irreversible
 action; it limits what a confirmed action can do. See the full list in
-[docs/CHIT.md](../../docs/CHIT.md).
+[docs/CHIT.md](https://github.com/Investorquab/chit/blob/main/docs/CHIT.md).
 
 ## Licence
 
