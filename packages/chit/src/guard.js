@@ -27,8 +27,10 @@ export class MemoryUseLedger {
   }
 }
 
+/** Uses are counted per issuer, original chit and action: an id is unique only within
+ *  its issuer, so another site cannot spend a chit's uses by signing one with its id. */
 export function useKey(verification, request) {
-  return `${verification.chit.rootId}:${request.do}`;
+  return `${verification.chit.issuer} ${verification.chit.rootId} ${request.do}`;
 }
 
 export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger(), now } = {}) {
@@ -38,7 +40,9 @@ export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger()
 
   /**
    * Verify, reserve a use when the capability limits uses, and run the action.
-   * The use is given back when the action throws or returns {ok: false}.
+   * The use is given back when the action throws or returns {ok: false}, unless it
+   * returns {ok: false, spendUse: true}: a refusal that must not be retried with the same
+   * chit, such as one that would reveal a private number by trial and error.
    *
    * :return: {ok, reason, checks, chit, result}.
    */
@@ -64,7 +68,7 @@ export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger()
       if (key) await ledger.release(key);
       throw error;
     }
-    if (key && result && result.ok === false) await ledger.release(key);
+    if (key && result && result.ok === false && result.spendUse !== true) await ledger.release(key);
     return { ...verification, result };
   }
 

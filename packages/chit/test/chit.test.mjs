@@ -294,3 +294,29 @@ test("widening names what a wider capability adds", async () => {
   assert.equal(widening(parent, { ...parent, uses: 5 }), "5 uses is more than 1");
   assert.equal(widening(parent, { do: "sponsor.offer", in: { format: ["integration"] }, uses: 1 }), "it drops the limit on amountUsd");
 });
+
+test("the key resolver fetches only public https addresses, unless told it is local", async () => {
+  const { wellKnownKeyResolver, isPublicHttps } = await import("../src/index.js");
+  const asked = [];
+  const fetchImpl = async (url) => {
+    asked.push(url);
+    return new Response(JSON.stringify({ keys: [] }));
+  };
+  const resolve = wellKnownKeyResolver({ fetchImpl });
+  for (const iss of ["http://localhost:3000", "http://evil.localhost:8099", "https://127.0.0.1", "https://[::1]", "https://intranet", "https://db.internal"]) {
+    assert.equal(await resolve({ iss, kid: "k", alg: "ES256" }), null, iss);
+  }
+  assert.deepEqual(asked, []);
+  await resolve({ iss: "https://brand.example", kid: "k", alg: "ES256" });
+  assert.deepEqual(asked, ["https://brand.example/.well-known/chit-keys.json"]);
+  await wellKnownKeyResolver({ fetchImpl, allowLocal: true })({ iss: "http://localhost:3000", kid: "k", alg: "ES256" });
+  assert.equal(asked.length, 2);
+  assert.equal(isPublicHttps("https://fernwick-desk.vercel.app"), true);
+});
+
+test("the key resolver stops reading a key set larger than its limit", async () => {
+  const { wellKnownKeyResolver } = await import("../src/index.js");
+  const fetchImpl = async () => new Response("x".repeat(200000));
+  const resolve = wellKnownKeyResolver({ fetchImpl, maxBytes: 65536 });
+  assert.equal(await resolve({ iss: "https://big.example", kid: "k", alg: "ES256" }), null);
+});

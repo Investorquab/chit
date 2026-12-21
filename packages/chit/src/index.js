@@ -5,5 +5,5 @@ export { generateSigningKey, importSigningKey, keySetDocument, keyId, publicJwk 
 export { issue, narrow, decode, normalizeOrigin, ChitFormatError, MAX_LINKS } from "./token.js";
 export { verify, CLOCK_SKEW_SECONDS } from "./verify.js";
 export { normalizeCapability, covers, widening, allows, match, CapabilityError } from "./capabilities.js";
-export { staticKeyResolver, wellKnownKeyResolver, KEY_SET_PATH } from "./resolve.js";
+export { staticKeyResolver, wellKnownKeyResolver, isPublicHttps, KEY_SET_PATH } from "./resolve.js";
 export { createGuard, MemoryUseLedger } from "./guard.js";

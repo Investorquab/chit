@@ -41,6 +41,12 @@ function headersFor(pathname, type) {
   const headers = { "content-type": type, "cache-control": "no-store" };
   if (PUBLIC.test(pathname)) headers["access-control-allow-origin"] = "*";
   if (pathname === "/runtime/sandbox-worker.js") headers["content-security-policy"] = WORKER_CSP;
+  // As in each vercel.json: no framing, except the action bridge the runtime frames.
+  if (!/^\/(bridge|runtime)\//.test(pathname)) {
+    headers["content-security-policy"] ??= "frame-ancestors 'none'";
+    headers["x-content-type-options"] = "nosniff";
+    headers["referrer-policy"] = "strict-origin-when-cross-origin";
+  }
   return headers;
 }
 

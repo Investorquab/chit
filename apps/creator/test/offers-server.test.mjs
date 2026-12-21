@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateSigningKey, keySetDocument, issue, narrow, staticKeyResolver } from "../lib/chit/index.js";
+import { generateSigningKey, keySetDocument, issue, narrow, decode, staticKeyResolver } from "../lib/chit/index.js";
 import { handleOffer, floorsFromEnv, parseBody } from "../server/offers.js";
 import { MemoryStore, UpstashStore, storeFromEnv } from "../server/store.js";
 
@@ -49,14 +49,29 @@ test("a one-use chit is refused the second time", async () => {
   assert.equal(second.body.failed, "uses");
 });
 
-test("below the private minimum: refused without the number, and the use is given back", async () => {
+test("below the private minimum: refused without the number, and the use is spent", async () => {
   const { chit, send } = await setup();
   const low = await send({ chit, offer: { ...OFFER, amountUsd: 300 } }, { integration: 500 });
   assert.equal(low.status, 422);
   assert.equal(low.body.failed, "minimum");
   assert.doesNotMatch(JSON.stringify(low.body), /500/);
-  const fair = await send({ chit, offer: OFFER }, { integration: 500 });
-  assert.equal(fair.status, 201, fair.body.reason);
+  // Retrying the same chit at other amounts would find the minimum by trial and error.
+  const again = await send({ chit, offer: OFFER }, { integration: 500 });
+  assert.equal(again.status, 403);
+  assert.equal(again.body.failed, "uses");
+});
+
+test("another issuer cannot spend a chit's uses by signing a chit with the same id", async () => {
+  const { chit, send, store } = await setup();
+  const other = await generateSigningKey();
+  const OTHER = "https://other-brand.example";
+  const id = decode(chit)[0].claims.id;
+  const copy = await issue({ key: other, iss: OTHER, aud: [DESK], can: [CAP], id, nbf: NOW - 5, exp: NOW + 3600 });
+  const resolveKey = staticKeyResolver({ [OTHER]: keySetDocument([other]) });
+  const first = await handleOffer({ chit: copy, offer: OFFER }, { origin: DESK, resolveKey, store });
+  assert.equal(first.status, 201, first.body.reason);
+  const real = await send({ chit, offer: OFFER });
+  assert.equal(real.status, 201, real.body.reason);
 });
 
 test("a narrowed chit from the agency works within the narrower limit only", async () => {
@@ -132,9 +147,9 @@ test("refusals on the server are logged for the inbox, without the chit or the m
   await send({ chit, offer: OFFER });
   await send({ chit, offer: OFFER });
   const refusals = await store.listRefusals("lenatechreviews");
-  assert.deepEqual(refusals.map((r) => r.failed), ["uses", "minimum", "chit"]);
+  assert.deepEqual(refusals.map((r) => r.failed), ["uses", "uses", "minimum", "chit"]);
   assert.equal(refusals[0].signedBy, BRAND);
-  assert.equal(refusals[1].reason, "Below Lena's minimum for this format.");
+  assert.equal(refusals[2].reason, "Below Lena's minimum for this format.");
   const text = JSON.stringify(refusals);
   assert.ok(!text.includes(chit.slice(0, 40)), "no chit");
   assert.ok(!text.includes("500"), "no minimum");

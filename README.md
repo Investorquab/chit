@@ -50,6 +50,8 @@ signing to Lena's window and server: within the limit it is saved; a second use,
 amount over the limit, a format the chit does not list, a middle site that widened the
 limit and a missing chit are all refused.
 
+The attack audit is in `docs/AUDIT.md` (`node scripts/attack-local.mjs` repeats its attacks on the local demo).
+
 A judges' page at `/judges` on Lena's site walks through the demo in about three minutes, with the crossing animated and a live check of each site's published keys.
 
 ## Run it locally

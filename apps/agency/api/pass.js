@@ -14,7 +14,7 @@ function localFetch(input, init) {
   if (url.hostname.endsWith(".localhost")) url.hostname = "127.0.0.1";
   return fetch(url, init);
 }
-const resolveKey = wellKnownKeyResolver(process.env.VERCEL ? {} : { fetchImpl: localFetch });
+const resolveKey = wellKnownKeyResolver(process.env.VERCEL ? {} : { fetchImpl: localFetch, allowLocal: true });
 
 function send(res, status, body) {
   res.statusCode = status;

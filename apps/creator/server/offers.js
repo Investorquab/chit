@@ -6,7 +6,8 @@
 //
 // Order: the offer's own rules, then the chit (signature, chain, audience, time,
 // limits), then one use of the chit, then the creator's private minimum. An offer below
-// that minimum gives the use back and is refused without saying the number.
+// that minimum is refused without saying the number, and spends the use, so the number
+// cannot be found by retrying one chit.
 
 import { createGuard } from "../lib/chit/guard.js";
 import { CREATOR_HANDLE, SponsorDesk, chitRequest } from "../script.js";
@@ -62,7 +63,9 @@ export async function handleOffer(body, { origin, resolveKey, store, floors = {}
   const outcome = await guard.run(chit, chitRequest(args), async (verification) => {
     const floor = floors[args.format];
     if (typeof floor === "number" && args.amountUsd < floor) {
-      return { ok: false, reason: "This offer is below Lena's minimum for this format. The chit was not used up." };
+      // The use is spent, so one chit cannot be retried at lower and higher amounts
+      // to find the minimum by trial and error.
+      return { ok: false, spendUse: true, reason: "This offer is below Lena's minimum for this format. The chit's use is spent." };
     }
     const saved = await store.addOffer(CREATOR_HANDLE, {
       brand: rules.brand,

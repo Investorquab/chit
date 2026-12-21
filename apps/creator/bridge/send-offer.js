@@ -11,9 +11,9 @@
 import { SponsorDesk, chitRequest } from "../script.js";
 import { verify } from "../lib/chit/verify.js";
 import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
-import { SITES } from "../demo/sites.js";
+import { SITES, LOCAL } from "../demo/sites.js";
 
-const resolveKey = wellKnownKeyResolver();
+const resolveKey = wellKnownKeyResolver({ allowLocal: SITES === LOCAL });
 
 export class SendOffer {
   /** The sites that may send offers with a chit. Never "*" for a write. */

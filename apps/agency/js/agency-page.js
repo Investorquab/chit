@@ -1,7 +1,7 @@
 // Hopwell's agency page: take the chit Fernwick handed over, check it, then try to pass
 // on a copy to Lena's desk, honestly or not, and show what her site made of it.
 
-import { SITES } from "../demo/sites.js";
+import { SITES, LOCAL } from "../demo/sites.js";
 import { LenaDesk, el } from "../demo/lena-desk.js";
 import { decode, verify, wellKnownKeyResolver } from "../lib/chit/index.js";
 
@@ -47,6 +47,9 @@ export class AgencyPage {
     let links;
     try {
       links = decode(chit);
+      // A link from anywhere can carry anything after #chit=: draw only a chit with the
+      // shape this page reads.
+      if (!Array.isArray(links[0].claims.can) || typeof links[0].claims.can[0] !== "object" || !Array.isArray(links.at(-1).claims.can)) throw new TypeError("not a chit");
     } catch {
       AgencyPage.forget();
       return;
@@ -97,7 +100,7 @@ export class AgencyPage {
     const result = await verify(chit, {
       audience: SITES.agency,
       request: { do: "sponsor.offer", args: { creator: cap.in?.creator?.[0], format: cap.in?.format?.[0], amountUsd: 1 } },
-      resolveKey: wellKnownKeyResolver(),
+      resolveKey: wellKnownKeyResolver({ allowLocal: SITES === LOCAL }),
     });
     const lines = result.checks
       .filter((c) => c.id !== "capability")
