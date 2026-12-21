@@ -12,12 +12,17 @@ on MVP Profile 0.3.
 
 Work in progress. What exists today:
 
+- `packages/chit/` (npm name `agent-chit`, not published yet): issue a chit, pass on a
+  narrower copy, verify it on the receiving site, and guard a site action with it,
+  including use counts. ES256 and EdDSA, WebCrypto only, no dependencies. 25 tests
+  cover each kind of refusal, and one runs the library in Chromium. The format is in
+  [docs/CHIT.md](docs/CHIT.md).
 - `apps/creator/`: a first Sponsor Desk site for one demo creator (example data). Brands
   can ask about her audience and send an offer, which the page asks the visitor to
   confirm. It passes every file and page check of the challenge's conformance script
   when run locally; the one real model request is not yet tested.
 
-Not built yet: the chit library, the brand desk, the cross-site check, and the hosted
+Not built yet: the brand desk, the cross-site check, and the hosted
 sites.
 
 ## Check
