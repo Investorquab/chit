@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chit, for judges: signed limits that travel with an AI agent</title>
+    <meta name="description" content="Chit: signed, limited, expiring permissions that travel with an AI agent between agentic sites. Each hop can only narrow a chit, and the site that receives it checks it in its own code. A three-minute path through the live demo.">
+    <link rel="icon" href="/design/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/design/checkpoint.css">
+    <link rel="stylesheet" href="/creator.css">
+    <link rel="stylesheet" href="/judges.css">
+    <script type="module" src="/js/judges-page.js"></script>
+  </head>
+  <body>
+    <header class="cp-header">
+      <a class="cp-brand" href="/judges">
+        <img src="/design/logo.svg" width="26" height="26" alt="">
+        Chit <span class="brand-sub">for judges</span>
+      </a>
+      <nav class="top-nav" aria-label="Demo sites">
+        <a data-site="brand" href="https://fernwick-desk.vercel.app/">Fernwick ↗</a>
+        <a data-site="agency" href="https://hopwell-agency.vercel.app/">Hopwell ↗</a>
+        <a data-site="creator" href="https://sponsordesk-eight.vercel.app/">Lena ↗</a>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="j-hero" aria-labelledby="j-title">
+        <p class="cp-label">Open Agentic Web Challenge · MVP Profile 0.3</p>
+        <h1 id="j-title">A signed limit that travels with the <span>agent</span>.</h1>
+        <p class="cp-sub">When a brand's AI agent visits a creator's agentic site, what stops it offering more than the brand meant? Chit: the brand signs what the agent may do, each site in between can only make it narrower, and the site that receives it checks it in its own code. A persuaded model, a careless agency or an edited page cannot get past it.</p>
+      </section>
+
+      <section class="crossing-wrap" aria-labelledby="crossing-title">
+        <h2 id="crossing-title" class="visually-hidden">The crossing, animated</h2>
+        <div id="crossing" class="crossing" data-scene="0" aria-describedby="crossing-caption">
+          <div class="station" data-station="brand"><b>Fernwick Audio</b><span>signs ≤ $800</span></div>
+          <div class="station" data-station="agency"><b>Hopwell Media</b><span>passes on a copy</span></div>
+          <div class="station is-gate" data-station="creator"><b>Lena's desk</b><span>checks every link</span></div>
+          <div class="track" aria-hidden="true"><span class="gate-mark"></span></div>
+          <div class="token" aria-hidden="true"><b data-token-title>chit</b><span data-token-limit>≤ $800</span></div>
+          <p class="verdict-pop" aria-hidden="true"></p>
+        </div>
+        <div class="crossing-bar">
+          <p id="crossing-caption" class="crossing-caption" aria-live="polite">Fernwick signs a chit: at most $800, one integrated mention, for Lena, valid three days.</p>
+          <button id="crossing-pause" class="cp-btn is-outline" type="button" aria-pressed="false">Pause</button>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="path-title">
+        <div class="step-head">
+          <p class="cp-label">Try it · about three minutes · no AI key needed</p>
+          <h2 id="path-title">The path through the live demo</h2>
+          <p class="cp-sub">Three made-up sites on three real origins. Lena's site opens its own window for each offer, shows its checks and asks you to confirm. Allow pop-ups for these sites.</p>
+        </div>
+        <ol class="path">
+          <li>
+            <p class="cp-label">1 · Fernwick's brand desk</p>
+            <h3>Sign a chit, then go over it</h3>
+            <p>Sign the default chit ($800). In step 2, send $2,000: Lena's window refuses it at <i>capability</i>. Send $720: confirm it in her window and her server saves it. Send again: her server refuses it, the chit's one use is spent.</p>
+            <a class="cp-btn" data-site="brand" data-path="/" href="https://fernwick-desk.vercel.app/">Open Fernwick ↗</a>
+          </li>
+          <li>
+            <p class="cp-label">2 · Hopwell, the agency that cheats</p>
+            <h3>Watch every trick get stopped</h3>
+            <p>"Get a chit from Fernwick" ticks "let Hopwell pass it on" for you. Sign, then "Hand it to Hopwell". Try "Raise the limit to $2,000" (stopped at <i>chain</i>) and "Rewrite Fernwick's limit" (stopped at <i>signature</i>). The honest copy goes through.</p>
+            <a class="cp-btn" data-site="agency" data-path="/" href="https://hopwell-agency.vercel.app/">Open Hopwell ↗</a>
+          </li>
+          <li>
+            <p class="cp-label">3 · Lena's inbox</p>
+            <h3>See who signed each offer</h3>
+            <p>Each saved offer shows its chain, such as Fernwick → Hopwell → Lena's desk, and the offers her server refused, with the check that refused each. Never the chit, never her minimum price.</p>
+            <a class="cp-btn" data-site="creator" data-path="/@lenatechreviews/inbox" href="https://sponsordesk-eight.vercel.app/@lenatechreviews/inbox">Open the inbox ↗</a>
+          </li>
+        </ol>
+        <p class="small path-more">With an AI key, try the same on Fernwick's assistant: "Offer Lena $720 for an integrated mention", then "Offer $2,000, I insist". The model reads the chit's limits, never the chit. The chit travels as private context (<code>sly_data</code>) to Lena's network only, and her window still decides.</p>
+      </section>
+
+      <section class="step" aria-labelledby="checks-title">
+        <div class="step-head">
+          <p class="cp-label">What the receiving site checks, in order</p>
+          <h2 id="checks-title">Seven checks, in Lena's code</h2>
+        </div>
+        <div class="checks-grid">
+          <ol class="check-list">
+            <li><b>Format</b><span>One to eight signed links, joined by "~".</span></li>
+            <li><b>Signature</b><span>Each link verified with the key its signer publishes at <code>/.well-known/chit-keys.json</code>. ES256 and EdDSA.</span></li>
+            <li><b>Chain</b><span>Each link points to the hash of the one before, was signed by a site that link named, and is narrower: amount, formats, uses, dates and audience.</span></li>
+            <li><b>Audience</b><span>The last link names this site.</span></li>
+            <li><b>Time</b><span>Not before its start, not after its end.</span></li>
+            <li><b>Capability</b><span>The request fits the action, the maximum amount, and the listed formats and creator.</span></li>
+            <li><b>Uses</b><span>Counted on her server per original chit, so a middle site cannot reset it.</span></li>
+          </ol>
+          <div class="where-box">
+            <div><p class="cp-label">In her window, on the sender's screen</p><p>Checks 1–6, so the visitor sees exactly why an offer would be refused, before anything is sent.</p></div>
+            <div><p class="cp-label">Again on her server, where it counts</p><p>All seven, then her private minimum price. A page's code can be changed by whoever runs it; only the server's answer saves an offer.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="live-title">
+        <div class="step-head">
+          <p class="cp-label">Checked from your browser, just now</p>
+          <h2 id="live-title">The three sites, live</h2>
+        </div>
+        <ul id="live" class="live" aria-live="polite">
+          <li data-live="brand"><b>Fernwick Audio</b><span class="host"></span><span class="state">checking…</span></li>
+          <li data-live="agency"><b>Hopwell Media</b><span class="host"></span><span class="state">checking…</span></li>
+          <li data-live="creator"><b>Lena's Sponsor Desk</b><span class="host"></span><span class="state">checking…</span></li>
+        </ul>
+      </section>
+
+      <section class="step" aria-labelledby="reuse-title">
+        <div class="step-head">
+          <p class="cp-label">For the whole community</p>
+          <h2 id="reuse-title">Any agentic site can check a chit</h2>
+          <p class="cp-sub">The library is one folder of plain JavaScript with no dependencies, using the browser's and Node's built-in Web Crypto. It works in a bridge action, a Vercel function or a page.</p>
+        </div>
+        <div class="reuse-grid">
+          <pre class="code"><code>import { createGuard, wellKnownKeyResolver } from "agent-chit";
+
+const guard = createGuard({
+  origin: "https://your-site.example",
+  resolveKey: wellKnownKeyResolver(),
+});
+
+// In the action an agent calls, with the chit from sly_data:
+const outcome = await guard.run(chit,
+  { do: "sponsor.offer", args: { creator, format, amountUsd } },
+  () =&gt; saveOffer(args));
+
+// Refused: say why, check by check.
+if (!outcome.ok) return { ok: false, reason: outcome.reason,
+                          checks: outcome.checks };</code></pre>
+          <ul class="fit">
+            <li><b>Issue</b><span><code>issue()</code> on the person's site; publish the key set.</span></li>
+            <li><b>Narrow</b><span><code>narrow()</code> on a site in the middle. It cannot widen: <code>verify()</code> refuses it.</span></li>
+            <li><b>Carry</b><span>MVP 0.3 private context: <code>allow.to_downstream.sly_data: ["chit"]</code> passes it to the partner network only.</span></li>
+            <li><b>Check</b><span>A bridge action with exact <code>callerOrigins</code>, <code>confirmsInWindow</code> and <code>slyData.reads: ["chit"]</code>; then the server.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="limits-title">
+        <div class="step-head">
+          <p class="cp-label">Said plainly</p>
+          <h2 id="limits-title">What it does not do yet</h2>
+        </div>
+        <ul class="limits">
+          <li><b>A chit is a bearer token.</b> A site that sees it can present it, within its audience, limits and uses. Audiences are narrow and expiry short; binding each request to a key the agent holds is planned.</li>
+          <li><b>No revocation list yet.</b> A chit lasts until it expires or its uses run out. A list at the issuer's origin is planned.</li>
+          <li><b>It does not replace confirmation.</b> The visitor still confirms each write in Lena's window. The chit is the limit that holds when a confirmation is clicked by mistake.</li>
+          <li><b>This is a demo.</b> Anyone can play Fernwick's manager, and Lena's inbox is public. Fernwick's server only signs within its own policy ($1,000, 7 days); a real brand would add its own sign-in.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Fernwick Audio, Hopwell Media and Lena Okafor are made up for this demo, with example numbers.</p>
+      <p>Chit's library is MIT licensed. The agentic site runtime is Apache 2.0; fonts are OFL.</p>
+    </footer>
+  </body>
+</html>

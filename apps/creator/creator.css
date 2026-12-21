@@ -115,7 +115,7 @@ h3 { font: 700 20px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 4px; }
   .top-nav .cp-demo, .brand-sub { display: none; }
   .top-nav { gap: 14px; font-size: 14px; }
   .top-nav a { white-space: nowrap; }
-  .top-nav a[href="#checkpoint"] { display: none; }
+  .top-nav a[href="#checkpoint"], .top-nav a[href="#assistant"] { display: none; }
   .cp-brand { white-space: nowrap; }
   .gate-steps li { grid-template-columns: 24px 88px minmax(0, 1fr); }
 }

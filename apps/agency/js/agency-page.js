@@ -231,6 +231,7 @@ export class AgencyPage {
 
   static mount() {
     for (const link of document.querySelectorAll("[data-site]")) link.href = `${SITES[link.dataset.site]}/`;
+    for (const link of document.querySelectorAll("[data-site-judges]")) link.href = `${SITES.creator}/judges`;
     document.querySelector("#get-chit").href = `${SITES.brand}/?for=hopwell`;
     document.querySelector("[data-creator-host]").textContent = hostOf(SITES.creator);
     document.querySelector("#forget").addEventListener("click", () => AgencyPage.forget());

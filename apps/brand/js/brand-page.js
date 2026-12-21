@@ -231,6 +231,7 @@ export class BrandPage {
       BrandPage.previewFromForm(signForm);
     });
     for (const link of document.querySelectorAll("[data-site]")) link.href = `${SITES[link.dataset.site]}/`;
+    for (const link of document.querySelectorAll("[data-site-judges]")) link.href = `${SITES.creator}/judges`;
     // Arriving from Hopwell's page: tick "let Hopwell pass it on" for the visitor.
     if (new URLSearchParams(location.search).get("for") === "hopwell") signForm.elements.viaAgency.checked = true;
     if (!BrandPage.restore()) BrandPage.previewFromForm(signForm);
