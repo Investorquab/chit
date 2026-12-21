@@ -1,0 +1,93 @@
+/* Hopwell agency desk: layout on top of design/checkpoint.css. */
+
+.brand-sub { font: 500 14px/1 var(--sans); color: var(--soft); letter-spacing: 0; }
+.top-nav { display: flex; gap: 20px; align-items: center; font-size: 15px; }
+.top-nav a { text-decoration: none; }
+.top-nav a:hover { text-decoration: underline; }
+
+.page { max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px; display: grid; gap: 48px; }
+.hero h1 { font: 800 56px/0.98 var(--sans); letter-spacing: -0.045em; max-width: 16ch; margin-bottom: 16px; }
+.hero h1 span { color: var(--signal); }
+.hero .cp-sub { max-width: 64ch; }
+
+.step { display: grid; gap: 16px; }
+.step-head h2 { font: 800 32px/1.1 var(--sans); letter-spacing: -0.03em; }
+.step-head .cp-sub { margin-top: 8px; max-width: 70ch; font-size: 16px; }
+h3 { font: 700 20px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 4px; }
+.small { font-size: 14px; color: var(--soft); }
+code { font: 400 0.9em var(--mono); }
+
+.empty { display: grid; gap: 12px; justify-items: start; max-width: 64ch; }
+
+/* The chain: Fernwick's link, Hopwell's link, Lena's desk. */
+.chain-view { display: grid; gap: 24px; }
+.chain { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr) 56px minmax(0, 1fr); align-items: end; }
+.hop .cp-label { white-space: nowrap; }
+.hop .cp-chip, .desk { display: grid; gap: 2px; padding: 16px; font-size: 13px; min-height: 160px; align-content: start; }
+.hop .cp-chip b, .desk b { font-size: 20px; margin-bottom: 6px; }
+.arrow { align-self: center; display: grid; place-items: center; height: 160px; margin-top: 20px; }
+.arrow span { width: 100%; height: 3px; background: var(--ink); position: relative; }
+.arrow span::after { content: ""; position: absolute; right: -2px; top: -6px; border: 7.5px solid transparent; border-left: 10px solid var(--ink); border-right: 0; }
+.cp-chip.is-empty { background: #fff; color: var(--soft); box-shadow: inset 0 0 0 2px var(--rule); }
+.cp-chip.is-empty b { color: var(--ink); }
+.cp-chip.is-bad .is-wider { background: var(--fail); color: #fff; padding: 0 4px; border-radius: 3px; justify-self: start; }
+.cp-chip.is-forged { background: repeating-linear-gradient(-45deg, var(--signal) 0 10px, #E24500 10px 20px); }
+.cp-chip.is-forged b::after { content: " · edited"; font: 600 12px var(--mono); }
+.desk { border: 1.5px solid var(--ink); border-radius: 8px; font: 600 12px/1.6 var(--mono); background: var(--panel); }
+.desk b { font: 800 20px/1.3 var(--sans); }
+#link-agency:not(.is-empty) { animation: hop-in 600ms cubic-bezier(.2,.8,.2,1); }
+@keyframes hop-in { from { transform: translateX(-32px); opacity: .3; } to { transform: none; opacity: 1; } }
+
+.own-check { display: grid; gap: 10px; justify-items: stretch; }
+.own-check #forget { justify-self: start; }
+
+/* The tricks, with the stage beside them. */
+.tricks-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 24px; align-items: start; }
+#tricks[data-ready="false"] .tricks-grid { opacity: .5; pointer-events: none; }
+.attempts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.attempt { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 4px; align-items: center; padding: 14px 16px; border: 1.5px solid var(--rule); border-radius: 10px; }
+.attempt > :not(button) { grid-column: 1; }
+.attempt button { grid-column: 2; grid-row: 1 / span 5; padding: 11px 16px; font-size: 15px; }
+.attempt .kind { font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--fail); }
+.attempt.is-honest { border-color: var(--ink); }
+.attempt.is-honest .kind { color: var(--pass); }
+.attempt h3 { font-size: 18px; margin: 0; }
+.attempt .what { font-size: 14px; color: var(--soft); }
+.attempt .expect { font: 400 12px/1.4 var(--mono); color: var(--soft); }
+.attempt .stamp:empty { display: none; }
+.attempt .stamp { font: 600 12px/1 var(--mono); justify-self: start; padding: 6px 8px; border-radius: 4px; margin-top: 4px; }
+.attempt .stamp.is-ok { background: var(--pass-bg); color: var(--pass); }
+.attempt .stamp.is-no { background: var(--fail-bg); color: var(--fail); }
+.attempt.is-active { border-color: var(--signal); box-shadow: inset 4px 0 0 var(--signal); }
+
+.stage { position: sticky; top: 16px; display: grid; gap: 14px; }
+.tally { font: 600 12px/1.4 var(--mono); color: var(--soft); padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.stage-empty p:last-child { color: var(--soft); }
+.diff { width: 100%; border-collapse: collapse; font: 400 12.5px/1.3 var(--mono); }
+.diff th, .diff td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.diff tr:first-child th { font: 600 11px/1 var(--mono); color: var(--soft); text-transform: uppercase; }
+.diff tbody th, .diff tr > th:first-child { color: var(--soft); font-weight: 400; }
+.diff tr.is-wider td:last-child { color: var(--fail); font-weight: 600; }
+.diff tr.is-wider { background: var(--fail-bg); }
+.diff tr.is-narrower td:last-child { color: var(--pass); }
+.offer-line { font-size: 14px; margin-top: 8px; }
+.open-box { display: grid; gap: 12px; padding: 14px; border-radius: 8px; background: var(--panel); font-size: 15px; }
+.stage-result { display: grid; gap: 12px; }
+
+.foot { border-top: 1px solid var(--rule); padding: 24px; display: grid; gap: 4px; font-size: 14px; color: var(--soft); max-width: 1120px; margin: 0 auto; }
+
+@media (max-width: 860px) {
+  .hero h1 { font-size: 40px; }
+  .chain { grid-template-columns: minmax(0, 1fr); }
+  .arrow { height: 32px; margin: 0; }
+  .arrow span { width: 3px; height: 100%; }
+  .arrow span::after { right: auto; top: auto; bottom: -2px; left: -6px; border: 7.5px solid transparent; border-top: 10px solid var(--ink); border-bottom: 0; }
+  .hop .cp-label { min-height: 0; }
+  .hop .cp-chip, .desk { min-height: 0; }
+  .tricks-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage { position: static; }
+  .top-nav .cp-demo, .brand-sub, .nav-long { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #link-agency:not(.is-empty) { animation: none; }
+}

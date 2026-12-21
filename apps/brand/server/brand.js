@@ -5,8 +5,9 @@
 // what limits them: it signs only within the brand's own ceiling below. A real brand
 // would also check who is asking, with its own sign-in.
 
-import { generateSigningKey, importSigningKey, keySetDocument, issue, decode } from "../lib/chit/index.js";
+import { keySetDocument, issue, decode } from "../lib/chit/index.js";
 import { serverSites } from "../demo/sites.js";
+import { storedSigningKey, forgetStoredKeys } from "../demo/stored-key.js";
 
 const KEY_NAME = "brand:fernwick:signing-key";
 const LOG_NAME = "brand:fernwick:chits";
@@ -22,22 +23,9 @@ export const POLICY = Object.freeze({
   uses: 1,
 });
 
-let cached = null;
-
 /** Load the brand's key, making and storing it once if there is none yet. */
-export async function brandKey(kv) {
-  if (cached?.kv === kv) return cached.key;
-  let [stored] = await kv.run([["GET", KEY_NAME]]);
-  if (!stored) {
-    const made = await generateSigningKey({ alg: "ES256", extractable: true });
-    const record = JSON.stringify({ alg: made.alg, privateJwk: made.privateJwk });
-    // NX: if two requests make a key at once, both keep the one stored first.
-    await kv.run([["SET", KEY_NAME, record, "NX"]]);
-    [stored] = await kv.run([["GET", KEY_NAME]]);
-  }
-  const key = await importSigningKey(JSON.parse(stored));
-  cached = { kv, key };
-  return key;
+export function brandKey(kv) {
+  return storedSigningKey(kv, KEY_NAME);
 }
 
 export async function keySet(kv) {
@@ -126,5 +114,5 @@ export async function recentChits(kv) {
 
 /** For tests: forget the loaded key. */
 export function resetKeyCache() {
-  cached = null;
+  forgetStoredKeys();
 }

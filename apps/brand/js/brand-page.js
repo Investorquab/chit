@@ -6,13 +6,13 @@
 // passes to Lena's network and nowhere else, and the agent reads only its limits.
 
 import { SITES } from "../demo/sites.js";
+import { LenaDesk, el } from "../demo/lena-desk.js";
 
 const FORMAT_LABELS = { integration: "integrated mention", short: "short", dedicated: "dedicated video" };
 
 export class BrandPage {
   static current = null; // {chit, summary}
   static engine = null;
-  static remote = null; // Lena's shared actions, for sending directly
 
   // ---- state shared with the assistant --------------------------------------------
 
@@ -110,6 +110,7 @@ export class BrandPage {
     }
     BrandPage.giveToEngine();
     BrandPage.renderChip(current.summary, true);
+    BrandPage.renderHandoff();
     document.querySelector("#send").dataset.ready = "true";
   }
 
@@ -135,6 +136,8 @@ export class BrandPage {
       // Nothing kept.
     }
     if (BrandPage.engine) delete BrandPage.engine.slyData.chit;
+    const handoff = document.querySelector("#handoff");
+    if (handoff) handoff.hidden = true;
   }
 
   // ---- the chit chip ----------------------------------------------------------------
@@ -170,61 +173,13 @@ export class BrandPage {
 
   // ---- sending directly, without a model ------------------------------------------
 
-  static async lenasActions() {
-    if (BrandPage.remote) return BrandPage.remote;
-    // A second copy of the bridge client, by its own URL, so its window prompt is this
-    // form's button and the chat's prompt stays the chat's.
-    const [{ ActionRegistry }, { registerRemoteActions, setActionWindowPrompt }] = await Promise.all([
-      import("../runtime/actions.js"),
-      import("../runtime/action-transport.js?direct-send"),
-    ]);
-    setActionWindowPrompt(BrandPage.windowPrompt);
-    const registry = new ActionRegistry();
-    const manifest = await (await fetch(`${SITES.creator}/agent-manifest.json`)).json();
-    await registerRemoteActions(registry, { base: SITES.creator, network: manifest.networks[0].name }, manifest);
-    BrandPage.remote = registry;
-    return registry;
-  }
-
-  /** Ask the visitor to open Lena's window, next to the form, in their own click. */
-  static windowPrompt({ url, origin, signal }) {
-    return new Promise((resolve, reject) => {
-      const box = document.querySelector("#direct-open");
-      const open = box.querySelector("button[data-open]");
-      const cancel = box.querySelector("button[data-cancel]");
-      box.querySelector("[data-host]").textContent = new URL(origin).host;
-      box.hidden = false;
-      open.focus();
-      const done = () => {
-        box.hidden = true;
-        open.onclick = null;
-        cancel.onclick = null;
-      };
-      const stop = () => {
-        done();
-        reject(new Error("You did not open Lena's window, so nothing was sent."));
-      };
-      signal?.addEventListener("abort", stop, { once: true });
-      cancel.onclick = stop;
-      open.onclick = () => {
-        const popup = window.open(url, "_blank", "popup,width=720,height=760");
-        if (!popup) {
-          box.querySelector("[data-note]").textContent = "Allow pop-ups for this page, then try again.";
-          return;
-        }
-        done();
-        resolve(popup);
-      };
-    });
-  }
-
   static async sendDirect(form) {
     const result = document.querySelector("#direct-result");
     const button = form.querySelector("button[type=submit]");
     result.replaceChildren();
     result.hidden = true;
     if (!BrandPage.current) {
-      BrandPage.showResult(result, { ok: false, reason: "Sign a chit in step 1 first." }, []);
+      LenaDesk.showResult(result, { ok: false, reason: "Sign a chit in step 1 first." });
       return;
     }
     const data = new FormData(form);
@@ -232,43 +187,25 @@ export class BrandPage {
     button.disabled = true;
     button.textContent = "Waiting for Lena's window…";
     try {
-      const registry = await BrandPage.lenasActions();
-      const entry = [...registry.entries.values()].find((e) => e.name === "send_offer");
-      if (!entry) throw new Error("Lena's desk does not share send_offer with this site.");
-      const receipts = await registry.execute(
-        [{ entry, args, slyData: { chit: BrandPage.current.chit } }],
-        async () => true,
-        `direct-${crypto.randomUUID()}`,
-      );
-      const receipt = receipts?.[0];
-      if (receipt?.status === "succeeded") BrandPage.showResult(result, receipt.result, receipt.result.checks ?? []);
-      else BrandPage.showResult(result, { ok: false, reason: receipt?.error || "Nothing was sent." }, []);
-    } catch (error) {
-      BrandPage.showResult(result, { ok: false, reason: String(error.message || error) }, []);
+      const outcome = await LenaDesk.send({ args, chit: BrandPage.current.chit, box: document.querySelector("#direct-open") });
+      LenaDesk.showResult(result, outcome);
     } finally {
       button.disabled = false;
       button.textContent = "Send to Lena's desk";
     }
   }
 
-  static showResult(box, outcome, checks) {
-    const list = el("div", "", "cp-checks cp-reveal");
-    list.setAttribute("role", "list");
-    checks.forEach((line, index) => {
-      const match = line.match(/^([^:]+): (pass|fail), (.*)$/);
-      const row = el("div", "", "cp-check");
-      row.setAttribute("role", "listitem");
-      row.style.setProperty("--i", String(index));
-      if (match) row.append(el("span", `${match[1]} · ${match[3]}`), el("span", match[2], match[2] === "pass" ? "is-pass" : "is-fail"));
-      else row.append(el("span", line));
-      list.append(row);
-    });
-    const verdict = outcome.ok
-      ? el("p", `Sent as ${outcome.offerId}. ${outcome.summary}`, "cp-verdict is-ok")
-      : el("p", outcome.reason, "cp-verdict is-no");
-    const label = el("p", `Checked on ${new URL(SITES.creator).host}, in Lena's code`, "cp-label");
-    box.replaceChildren(...(checks.length ? [label, list] : []), verdict);
-    box.hidden = false;
+  // ---- handing the chit to the agency -------------------------------------------------
+
+  /** Show the hand-off link when the chit lets Hopwell pass it on. The chit travels in
+   *  the link's #fragment, which the browser never sends to a server; Hopwell's page
+   *  takes it out of the address at once. */
+  static renderHandoff() {
+    const box = document.querySelector("#handoff");
+    const current = BrandPage.current;
+    const show = Boolean(current?.summary.audience.includes(SITES.agency));
+    box.hidden = !show;
+    if (show) box.querySelector("a").href = `${SITES.agency}/#chit=${current.chit}`;
   }
 
   // ---- wiring -----------------------------------------------------------------------
@@ -293,14 +230,10 @@ export class BrandPage {
       document.querySelector("#send").dataset.ready = "false";
       BrandPage.previewFromForm(signForm);
     });
-    for (const link of document.querySelectorAll("[data-site=creator]")) link.href = `${SITES.creator}/`;
+    for (const link of document.querySelectorAll("[data-site]")) link.href = `${SITES[link.dataset.site]}/`;
+    // Arriving from Hopwell's page: tick "let Hopwell pass it on" for the visitor.
+    if (new URLSearchParams(location.search).get("for") === "hopwell") signForm.elements.viaAgency.checked = true;
     if (!BrandPage.restore()) BrandPage.previewFromForm(signForm);
   }
 }
 
-function el(tag, text, className = "") {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}

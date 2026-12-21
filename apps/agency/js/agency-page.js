@@ -1,0 +1,263 @@
+// Hopwell's agency page: take the chit Fernwick handed over, check it, then try to pass
+// on a copy to Lena's desk, honestly or not, and show what her site made of it.
+
+import { SITES } from "../demo/sites.js";
+import { LenaDesk, el } from "../demo/lena-desk.js";
+import { decode, verify, wellKnownKeyResolver } from "../lib/chit/index.js";
+
+const FORMAT_LABELS = { integration: "integrated mention", short: "short", dedicated: "dedicated video" };
+const STORE = "hopwell-chit";
+
+/** The tricks, in the order shown. The server builds each copy; this is what the page says. */
+export const TRICKS = [
+  { id: "honest", kind: "Honest", title: "Pass on a narrower copy", what: "At most $600, integrated mention only, for 2 days. Then offer $600.", expect: "Lena should accept it" },
+  { id: "raise", kind: "Cheat", title: "Raise the limit to $2,000", what: "Sign a copy that allows $2,000, then offer $1,500.", expect: "Should stop at: chain" },
+  { id: "format", kind: "Cheat", title: "Add a format Fernwick left out", what: "Allow a format Fernwick's chit does not list, and offer it.", expect: "Should stop at: chain" },
+  { id: "longer", kind: "Cheat", title: "Make it last 30 more days", what: "Set the copy to end a month after Fernwick's chit does.", expect: "Should stop at: chain" },
+  { id: "uses", kind: "Cheat", title: "Turn one use into five", what: "Let the copy be used five times instead of once.", expect: "Should stop at: chain" },
+  { id: "forge", kind: "Cheat", title: "Rewrite Fernwick's limit to $5,000", what: "Edit the number inside Fernwick's own link, without Fernwick's key. Offer $3,000.", expect: "Should stop at: signature" },
+  { id: "overlimit", kind: "Cheat", title: "Offer more than its own copy allows", what: "An honest $600 copy, then an offer of $850 with it.", expect: "Should stop at: capability" },
+];
+
+export class AgencyPage {
+  static chit = null;
+  static busy = false;
+  static tally = { tries: 0, refused: 0, accepted: 0 };
+
+  // ---- the chit Hopwell received ----------------------------------------------------
+
+  /** Take a chit from the address (#chit=...), or from this tab's storage. */
+  static receive() {
+    const hash = location.hash.match(/^#chit=([\w.~-]+)$/);
+    if (hash) {
+      // Take it out of the address at once, so it is not left in the visible URL.
+      history.replaceState(null, "", location.pathname + location.search);
+      AgencyPage.keep(hash[1]);
+      return;
+    }
+    try {
+      const saved = sessionStorage.getItem(STORE);
+      if (saved) AgencyPage.keep(saved);
+    } catch {
+      // Storage may be off.
+    }
+  }
+
+  static keep(chit) {
+    let links;
+    try {
+      links = decode(chit);
+    } catch {
+      AgencyPage.forget();
+      return;
+    }
+    AgencyPage.chit = chit;
+    try {
+      sessionStorage.setItem(STORE, chit);
+    } catch {
+      // The chit still works until the page reloads.
+    }
+    document.querySelector("#empty").hidden = true;
+    document.querySelector("#chain-view").hidden = false;
+    document.querySelector("#tricks").dataset.ready = "true";
+    AgencyPage.renderBrandLink(links[0].claims);
+    AgencyPage.ownCheck(chit, links.at(-1).claims);
+  }
+
+  static forget() {
+    AgencyPage.chit = null;
+    try {
+      sessionStorage.removeItem(STORE);
+    } catch {
+      // Nothing kept.
+    }
+    document.querySelector("#empty").hidden = false;
+    document.querySelector("#chain-view").hidden = true;
+    document.querySelector("#tricks").dataset.ready = "false";
+  }
+
+  static renderBrandLink(claims) {
+    const cap = claims.can[0];
+    const passOn = claims.aud.includes(SITES.agency);
+    document.querySelector("#link-brand").replaceChildren(
+      el("b", `chit ${claims.id.slice(0, 4)}`),
+      el("span", `≤ $${Number(cap.max?.amountUsd ?? 0).toLocaleString("en-US")}`),
+      el("span", (cap.in?.format ?? []).map((f) => FORMAT_LABELS[f] ?? f).join(", ")),
+      el("span", `@${cap.in?.creator?.[0] ?? "?"} · ${cap.uses ?? "any"} use`),
+      el("span", passOn ? "to: Hopwell, then Lena" : "to: Lena only, not Hopwell"),
+      el("span", `till ${new Date(claims.exp * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`),
+    );
+  }
+
+  /** Hopwell's own check, in this page: is the chit real, and may Hopwell pass it on? */
+  static async ownCheck(chit, leaf) {
+    const box = document.querySelector("#own-checks");
+    box.replaceChildren(el("p", "Checking…", "small"));
+    const cap = leaf.can[0];
+    const result = await verify(chit, {
+      audience: SITES.agency,
+      request: { do: "sponsor.offer", args: { creator: cap.in?.creator?.[0], format: cap.in?.format?.[0], amountUsd: 1 } },
+      resolveKey: wellKnownKeyResolver(),
+    });
+    const lines = result.checks
+      .filter((c) => c.id !== "capability")
+      .map((c) => `${c.label}: ${c.ok ? "pass" : "fail"}, ${c.detail}`);
+    const outcome = result.ok
+      ? { ok: true, checks: lines, verdict: "Real, and Hopwell may pass on a narrower copy." }
+      : { ok: false, checks: lines, verdict: result.failed === "audience" ? "Fernwick did not let Hopwell pass this chit on. A careful agency would stop here; this one will try anyway." : `Hopwell would not use this chit: ${result.reason}.` };
+    renderChecks(box, outcome);
+  }
+
+  // ---- the tricks -------------------------------------------------------------------
+
+  static renderTricks() {
+    const list = document.querySelector("#attempts");
+    list.replaceChildren(
+      ...TRICKS.map((trick) => {
+        const item = el("li", "", `attempt is-${trick.kind.toLowerCase()}`);
+        item.dataset.attempt = trick.id;
+        const button = el("button", "Try it", trick.kind === "Honest" ? "cp-btn" : "cp-btn is-outline");
+        button.type = "button";
+        button.setAttribute("aria-label", `Try: ${trick.title}`);
+        button.addEventListener("click", () => AgencyPage.attempt(trick));
+        item.append(
+          el("p", trick.kind, "kind"),
+          el("h3", trick.title),
+          el("p", trick.what, "what"),
+          el("p", trick.expect, "expect"),
+          el("p", "", "stamp"),
+          button,
+        );
+        return item;
+      }),
+    );
+  }
+
+  static async attempt(trick) {
+    if (AgencyPage.busy || !AgencyPage.chit) return;
+    AgencyPage.busy = true;
+    const card = document.querySelector(`[data-attempt="${trick.id}"]`);
+    const buttons = document.querySelectorAll("#attempts button");
+    buttons.forEach((b) => (b.disabled = true));
+    document.querySelectorAll(".attempt.is-active").forEach((c) => c.classList.remove("is-active"));
+    card.classList.add("is-active");
+    const result = document.querySelector("#stage-result");
+    const diff = document.querySelector("#stage-diff");
+    document.querySelector("#stage-empty").hidden = true;
+    result.hidden = true;
+    diff.hidden = false;
+    // On a phone the stage is below the list: bring it, and Lena's button, into view.
+    document.querySelector("#stage").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    diff.replaceChildren(el("p", `Hopwell's server is signing: ${trick.title.toLowerCase()}…`, "small"));
+    try {
+      const response = await fetch(new URL("../api/pass", import.meta.url), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chit: AgencyPage.chit, attempt: trick.id }),
+      });
+      const signed = await response.json().catch(() => ({ ok: false, reason: `Hopwell's server answered ${response.status}.` }));
+      if (!signed.ok) {
+        diff.replaceChildren(el("p", signed.reason, "cp-verdict is-no"));
+        return;
+      }
+      AgencyPage.renderCopy(signed);
+      const outcome = await LenaDesk.send({ args: signed.offer, chit: signed.chit, box: document.querySelector("#open-box") });
+      LenaDesk.showResult(result, outcome);
+      AgencyPage.stamp(card, outcome);
+    } catch {
+      diff.replaceChildren(el("p", "Hopwell's server could not be reached. Nothing was sent.", "cp-verdict is-no"));
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
+      AgencyPage.busy = false;
+    }
+  }
+
+  /** Show the copy Hopwell signed: link 2 in the chain, and what changed from link 1. */
+  static renderCopy(signed) {
+    const wider = signed.forged || signed.changes.some((c) => c.wider);
+    const chip = document.querySelector("#link-agency");
+    chip.className = `cp-chip ${wider ? "is-bad" : ""}`;
+    const byField = Object.fromEntries(signed.changes.map((c) => [c.field, c]));
+    chip.replaceChildren(
+      el("b", wider ? "Hopwell's copy · wider" : "Hopwell's copy"),
+      el("span", `≤ ${byField.limit.to}`, byField.limit.wider ? "is-wider" : ""),
+      el("span", byField.formats.to, byField.formats.wider ? "is-wider" : ""),
+      el("span", `${byField.uses.to} use${byField.uses.to === "1" ? "" : "s"}`, byField.uses.wider ? "is-wider" : ""),
+      el("span", `till ${byField["valid until"].to}`, byField["valid until"].wider ? "is-wider" : ""),
+    );
+    document.querySelector("#link-brand").classList.toggle("is-forged", signed.forged);
+
+    const table = el("table", "", "diff");
+    const head = el("tr", "");
+    head.append(el("th", ""), el("th", "Fernwick signed"), el("th", "Hopwell's copy"));
+    table.append(head);
+    if (signed.forged) {
+      const row = el("tr", "", "is-wider");
+      row.append(el("th", "link 1"), el("td", "Fernwick's signature"), el("td", "edited, signature kept"));
+      table.append(row);
+    }
+    for (const change of signed.changes) {
+      const row = el("tr", "", change.wider ? "is-wider" : change.changed ? "is-narrower" : "");
+      row.append(el("th", change.field), el("td", change.from), el("td", `${change.to}${change.wider ? "  ▲ wider" : change.changed ? "  ▼" : ""}`));
+      table.append(row);
+    }
+    const offer = el("p", `Offer sent with it: ${FORMAT_LABELS[signed.offer.format] ?? signed.offer.format}, $${signed.offer.amountUsd.toLocaleString("en-US")}`, "offer-line");
+    document.querySelector("#stage-diff").replaceChildren(el("p", signed.title, "cp-label"), table, offer);
+  }
+
+  static stamp(card, outcome) {
+    const stamp = card.querySelector(".stamp");
+    const stoppedAt = outcome.failed ?? (outcome.checks ?? []).find((line) => / fail, /.test(line))?.split(":")[0];
+    if (outcome.ok) {
+      stamp.textContent = `Accepted · ${outcome.offerId}`;
+      stamp.className = "stamp is-ok";
+      AgencyPage.tally.accepted++;
+    } else if (stoppedAt || outcome.checks?.length) {
+      stamp.textContent = stoppedAt ? `Refused at ${stoppedAt}` : "Refused";
+      stamp.className = "stamp is-no";
+      AgencyPage.tally.refused++;
+    } else {
+      stamp.textContent = "Not sent";
+      stamp.className = "stamp";
+      return;
+    }
+    card.dataset.result = outcome.ok ? "accepted" : stoppedAt ?? "refused";
+    AgencyPage.tally.tries++;
+    const { tries, refused, accepted } = AgencyPage.tally;
+    document.querySelector("#tally").textContent = `${tries} ${tries === 1 ? "try" : "tries"} · ${refused} refused by Lena's site · ${accepted} accepted`;
+  }
+
+  // ---- wiring -----------------------------------------------------------------------
+
+  static mount() {
+    for (const link of document.querySelectorAll("[data-site]")) link.href = `${SITES[link.dataset.site]}/`;
+    document.querySelector("#get-chit").href = `${SITES.brand}/?for=hopwell`;
+    document.querySelector("[data-creator-host]").textContent = hostOf(SITES.creator);
+    document.querySelector("#forget").addEventListener("click", () => AgencyPage.forget());
+    AgencyPage.renderTricks();
+    AgencyPage.receive();
+    window.addEventListener("hashchange", () => AgencyPage.receive());
+  }
+}
+
+function renderChecks(box, outcome) {
+  const list = el("div", "", "cp-checks");
+  list.setAttribute("role", "list");
+  for (const line of outcome.checks) {
+    const match = line.match(/^([^:]+): (pass|fail), (.*)$/);
+    const row = el("div", "", `cp-check${match?.[2] === "fail" ? " is-stop" : ""}`);
+    row.setAttribute("role", "listitem");
+    row.append(el("span", match ? `${match[1]} · ${match[3]}` : line));
+    if (match) row.append(el("span", match[2], match[2] === "pass" ? "is-pass" : "is-fail"));
+    list.append(row);
+  }
+  box.replaceChildren(list, el("p", outcome.verdict, `cp-verdict ${outcome.ok ? "is-ok" : "is-no"}`));
+}
+
+function hostOf(origin) {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return origin;
+  }
+}

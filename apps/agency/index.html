@@ -1,3 +1,112 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hopwell Media (demo agency)</title></head>
-<body><h1>Hopwell Media</h1><p>Demo agency site that misbehaves on purpose, to show a chit being refused. Being built.</p></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hopwell Media agency desk (demo)</title>
+    <meta name="description" content="An agency in the middle passes on a brand's chit, and cheats on purpose. Watch the creator's own site refuse every copy wider than the brand signed.">
+    <link rel="icon" href="design/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="design/checkpoint.css">
+    <link rel="stylesheet" href="agency.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="cp-header">
+      <a class="cp-brand" href="./">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 4h8v18H3z" fill="#0D0E10"/><path d="M15 4h8v18h-8" fill="none" stroke="#0D0E10" stroke-width="2.2"/><path d="M8 13h11" stroke="#FF4F00" stroke-width="3"/></svg>
+        Hopwell Media <span class="brand-sub">agency desk</span>
+      </a>
+      <nav class="top-nav" aria-label="Demo sites">
+        <a data-site="brand" href="https://fernwick-desk.vercel.app/">Fernwick<span class="nav-long"> brand desk</span> ↗</a>
+        <a data-site="creator" href="https://sponsordesk-eight.vercel.app/">Lena's<span class="nav-long"> Sponsor Desk</span> ↗</a>
+        <span class="cp-demo">demo agency · made up · cheats on purpose</span>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="hero">
+        <p class="cp-label">The middle of the chain</p>
+        <h1>An agency can only make a chit <span>smaller</span>.</h1>
+        <p class="cp-sub">Hopwell Media runs Fernwick's creator deals. It receives Fernwick's chit and passes on a copy, signed with its own key, to Lena's desk. This agency cheats on purpose. Pick a trick and watch Lena's site check every link, in her own code.</p>
+      </section>
+
+      <section id="received" class="step" aria-labelledby="received-title">
+        <div class="step-head">
+          <p class="cp-label">Step 1</p>
+          <h2 id="received-title">What Hopwell received</h2>
+        </div>
+
+        <div id="empty" class="cp-panel empty">
+          <h3>No chit yet</h3>
+          <p>Fernwick signs one on its brand desk, with "Let Hopwell Media pass it on" ticked, and hands it here. It arrives in this page's address after the <code>#</code>, which the browser never sends to any server.</p>
+          <a class="cp-btn" id="get-chit" href="https://fernwick-desk.vercel.app/?for=hopwell">Get a chit from Fernwick ↗</a>
+        </div>
+
+        <div id="chain-view" class="chain-view" hidden>
+          <ol class="chain" aria-label="The chit's links, in order">
+            <li class="hop">
+              <p class="cp-label">Link 1 · Fernwick signs</p>
+              <div id="link-brand" class="cp-chip"></div>
+            </li>
+            <li class="hop arrow" aria-hidden="true"><span></span></li>
+            <li class="hop">
+              <p class="cp-label">Link 2 · Hopwell signs</p>
+              <div id="link-agency" class="cp-chip is-empty">
+                <b>Hopwell's copy</b>
+                <span>Not signed yet.</span>
+                <span>Pick a trick in step 2.</span>
+              </div>
+            </li>
+            <li class="hop arrow" aria-hidden="true"><span></span></li>
+            <li class="hop">
+              <p class="cp-label">Lena checks</p>
+              <div class="desk">
+                <b>Lena's desk</b>
+                <span data-creator-host>sponsordesk</span>
+                <span>Checks every link, in her code.</span>
+              </div>
+            </li>
+          </ol>
+          <div class="own-check cp-panel">
+            <h3>Hopwell's own check</h3>
+            <p class="small">Before passing it on, Hopwell checks the chit it received, as Lena will.</p>
+            <div id="own-checks"></div>
+            <button class="cp-btn is-outline" type="button" id="forget">Forget this chit</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tricks" class="step" data-ready="false" aria-labelledby="tricks-title">
+        <div class="step-head">
+          <p class="cp-label">Step 2</p>
+          <h2 id="tricks-title">Try to get past Lena</h2>
+          <p class="cp-sub">Hopwell's server signs whatever you pick, even a copy wider than Fernwick's. Lena's site decides. Her window opens, shows her checks and stops at the first that fails.</p>
+        </div>
+        <div class="tricks-grid">
+          <ol id="attempts" class="attempts" aria-label="What Hopwell can try"></ol>
+          <aside id="stage" class="stage cp-panel" aria-live="polite">
+            <p class="tally" id="tally">No tries yet.</p>
+            <div id="stage-empty" class="stage-empty">
+              <p class="cp-label">Lena's verdict</p>
+              <p>Pick something to try. The copy Hopwell signs, and what Lena's site makes of it, appear here.</p>
+            </div>
+            <div id="stage-diff" hidden></div>
+            <div id="open-box" class="open-box" role="group" aria-label="Open Lena's window" hidden>
+              <p data-note>Lena's site checks the chit in its own window, on <span class="cp-origin" data-host>sponsordesk-eight.vercel.app</span>.</p>
+              <div class="cp-actions">
+                <button class="cp-btn" type="button" data-open>Open Lena's window</button>
+                <button class="cp-btn is-outline" type="button" data-cancel>Cancel</button>
+              </div>
+            </div>
+            <div id="stage-result" class="stage-result" hidden></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Hopwell Media, Fernwick Audio and Lena Okafor are made up for this demo. Hopwell's tricks are scripted to show what a chit's receiving site refuses.</p>
+      <p>Built with Chit: signed, limited permissions that travel with an AI agent between sites.</p>
+    </footer>
+  </body>
+</html>

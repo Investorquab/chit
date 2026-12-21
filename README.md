@@ -31,15 +31,21 @@ Work in progress. What exists today:
   - sends an offer to Lena's desk directly, with no AI model, or asks the brand's
     assistant, whose network calls Lena's as a partner and passes only the `chit`
     private field to it. The model reads the chit's limits, never the chit itself.
-- `apps/agency/`: a placeholder for the Hopwell Media agency, which will misbehave on
-  purpose.
+- `apps/agency/`: Hopwell Media, the agency in the middle, which cheats on purpose. It
+  receives Fernwick's chit (handed over in the link's `#fragment`, never sent to a
+  server), checks it, and passes on a copy with a second link signed by its own key
+  (`server/agency.js`, key set at `/.well-known/chit-keys.json`). Its server signs
+  whatever the visitor picks: an honest, narrower copy, or one that raises the limit,
+  adds a format, lasts longer, allows more uses, edits Fernwick's own link, or offers
+  more than its own copy allows. Lena's site accepts the first and refuses each of the
+  others at the check it fails (chain, signature or capability).
 
 Browser tests run the whole crossing on three local origins, from the brand page's real
 signing to Lena's window and server: within the limit it is saved; a second use, an
 amount over the limit, a format the chit does not list, a middle site that widened the
 limit and a missing chit are all refused.
 
-Not built yet: the agency page, Lena's own page and inbox in the new design, and the
+Not built yet: Lena's own page and inbox in the new design, and the
 judges' page.
 
 ## Run it locally

@@ -49,6 +49,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .cp-check span:first-child { overflow-wrap: anywhere; }
 .cp-check .is-pass { color: var(--pass); font-weight: 600; }
 .cp-check .is-fail { color: var(--fail); font-weight: 600; }
+.cp-check.is-stop { background: var(--fail-bg); margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
 
 .cp-verdict { padding: 12px 14px; border-radius: 8px; font: 700 16px/1.4 var(--sans); }
 .cp-verdict.is-ok { background: var(--pass-bg); color: var(--pass); }
