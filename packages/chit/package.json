@@ -1,0 +1,11 @@
+{
+  "name": "agent-chit",
+  "version": "0.1.0",
+  "description": "Signed, limited, expiring permissions that travel with an AI agent from site to site, and get narrower at every hop.",
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src", "README.md", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "license": "MIT",
+  "keywords": ["agents", "authorization", "delegation", "agentic-web", "webcrypto"]
+}
