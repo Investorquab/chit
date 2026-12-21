@@ -47,7 +47,9 @@ export async function handleOffer(body, { origin, resolveKey, store, floors = {}
   if (!body || typeof body !== "object") return refuse(400, "Send a JSON body with chit and offer.");
   const { chit, offer } = body;
   if (typeof chit !== "string" || chit.length === 0) {
-    return refuse(401, "No chit. Offers from other sites need a chit signed by the brand.");
+    const reason = "No chit. Offers from other sites need a chit signed by the brand.";
+    await logRefusal(store, { failed: "chit", reason, args: offer ?? {} });
+    return refuse(401, reason);
   }
   if (!offer || typeof offer !== "object") return refuse(400, "Send the offer: brand, format and amountUsd.");
 
@@ -78,10 +80,37 @@ export async function handleOffer(body, { origin, resolveKey, store, floors = {}
   });
 
   const trace = { checks: outcome.checks ?? [] };
-  if (!outcome.ok) return refuse(403, `Refused: ${outcome.reason}.`, { failed: outcome.failed, ...trace });
-  if (!outcome.result.ok) return refuse(422, outcome.result.reason, { failed: "minimum", ...trace });
+  if (!outcome.ok || !outcome.result.ok) {
+    const failed = outcome.ok ? "minimum" : outcome.failed;
+    const reason = outcome.ok ? outcome.result.reason : `Refused: ${outcome.reason}.`;
+    await logRefusal(store, { failed, reason, args, chit: outcome.chit });
+    return refuse(outcome.ok ? 422 : 403, reason, { failed, ...trace });
+  }
   trace.checks.push({ id: "saved", label: "saved", ok: true, detail: outcome.result.offer.offerId });
   return { status: 201, body: { ok: true, offer: outcome.result.offer, ...trace } };
+}
+
+/**
+ * Keep a short record of a refused offer for Lena's inbox: what was offered, which
+ * check refused it and who signed the chit, if that much was known. Never the chit,
+ * and never the minimum price.
+ */
+async function logRefusal(store, { failed, reason, args, chit }) {
+  try {
+    await store.addRefusal(CREATOR_HANDLE, {
+      failed,
+      reason: failed === "minimum" ? "Below Lena's minimum for this format." : String(reason).slice(0, 200),
+      brand: typeof args.brand === "string" ? args.brand.slice(0, 80) : "",
+      format: typeof args.format === "string" ? args.format.slice(0, 40) : "",
+      amountUsd: Number.isFinite(args.amountUsd) ? args.amountUsd : null,
+      signedBy: chit?.issuer ?? null,
+      passedThrough: chit?.signers?.slice(1) ?? [],
+      at: new Date().toISOString(),
+    });
+  } catch (error) {
+    // The refusal stands even if the log cannot be written.
+    console.error("could not log a refusal", error);
+  }
 }
 
 /** Parse a request body that may arrive as text, a Buffer or an object. */

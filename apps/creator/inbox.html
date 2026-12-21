@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inbox: Lena Okafor's Sponsor Desk (demo)</title>
+    <meta name="description" content="The offers brands' AI agents sent to Lena's desk, each with the sites that signed its chit, and the offers her server refused.">
+    <link rel="icon" href="/design/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/design/checkpoint.css">
+    <link rel="stylesheet" href="/creator.css">
+    <script type="module" src="/js/inbox-page.js"></script>
+  </head>
+  <body>
+    <header class="cp-header">
+      <a class="cp-brand" href="/">
+        <span class="mono-mark" aria-hidden="true">LO</span>
+        Sponsor Desk <span class="brand-sub">Lena Okafor</span>
+      </a>
+      <nav class="top-nav" aria-label="This desk">
+        <a href="/">Media kit</a>
+        <a href="/@lenatechreviews/inbox" aria-current="page">Inbox</a>
+        <span class="cp-demo">demo creator · made up</span>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="inbox-head" aria-labelledby="inbox-title">
+        <p class="cp-label">@lenatechreviews</p>
+        <h1 id="inbox-title">Inbox</h1>
+        <p class="cp-sub">Every offer here came with a chit that passed every check on Lena's server. The line under each shows who signed it, in order.</p>
+        <dl id="summary" class="stats" aria-live="polite">
+          <div><dt>Offers</dt><dd data-stat="offers">–</dd></div>
+          <div><dt>Through an agency</dt><dd data-stat="agency">–</dd></div>
+          <div><dt>Refused on her server</dt><dd data-stat="refused">–</dd></div>
+        </dl>
+        <p class="small">Demo: anyone can read this inbox. A real desk would show it to Lena only, after she signs in. It never shows a chit or her minimum prices.</p>
+      </section>
+
+      <section class="step" aria-labelledby="offers-title">
+        <h2 id="offers-title">Offers waiting for Lena</h2>
+        <ol id="offers" class="offers"><li class="small">Loading…</li></ol>
+      </section>
+
+      <section class="step" aria-labelledby="refused-title">
+        <h2 id="refused-title">Refused on her server</h2>
+        <p class="small">Offers that reached Lena's server and failed a check there: a chit used once already, an offer under her minimum, or a request that skipped her window. Most refusals happen earlier, in her window on the sender's screen, and never reach the server.</p>
+        <div class="table-wrap">
+          <table id="refusals" class="refusals">
+            <thead><tr><th>When</th><th>Offer</th><th>Stopped at</th><th>Why</th><th>Signed by</th></tr></thead>
+            <tbody><tr><td colspan="5" class="small">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Lena Okafor, Fernwick Audio and Hopwell Media are made up for this demo, with example numbers.</p>
+      <p>Built with Chit: signed, limited permissions that travel with an AI agent between sites.</p>
+    </footer>
+  </body>
+</html>

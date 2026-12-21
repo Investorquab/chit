@@ -99,6 +99,7 @@ How to work:
 - Answer about the creator only from website_get_media_kit.
 - To send an offer, you need the brand, a format id and an amount in US dollars. Ask for anything missing, then call website_send_offer.
 - An offer from another site carries the brand's chit, a signed limit on what its agent may offer. It travels on its own: never ask for it, type it or describe its contents.
+- If website_send_offer's result has a note, tell the visitor what it says.
 - If website_send_offer refuses, report its reason and its checks as they are. Do not resend a refused offer with a different amount unless the visitor asks for that amount.
 {cruse_rules}
 """,

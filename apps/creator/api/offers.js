@@ -30,7 +30,8 @@ export default async function handler(req, res) {
   try {
     if (req.method === "GET") {
       if (!store) return send(res, 503, { ok: false, reason: "This desk's storage is not set up yet." });
-      return send(res, 200, { ok: true, offers: await store.listOffers(CREATOR_HANDLE) });
+      const [offers, refusals] = await Promise.all([store.listOffers(CREATOR_HANDLE), store.listRefusals(CREATOR_HANDLE)]);
+      return send(res, 200, { ok: true, offers, refusals });
     }
     if (req.method !== "POST") {
       res.setHeader("allow", "GET, POST");

@@ -28,5 +28,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/@lenatechreviews/inbox",
+      "destination": "/inbox.html"
+    }
   ]
 }

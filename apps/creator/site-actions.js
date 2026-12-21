@@ -26,7 +26,7 @@ class SiteActions {
     return {
       name: "send_offer",
       description:
-        "Send a sponsorship offer to the creator's desk for her to review. Use a format id from website_get_media_kit. The browser asks the visitor to confirm. Returns the offer number, or ok false with a reason.",
+        "Note a sponsorship offer from the person on this page, for this visit only. It does not reach Lena's inbox: offers reach it from a brand's agent with a chit the brand signed, for example from Fernwick's brand desk. Use a format id from website_get_media_kit. The browser asks the visitor to confirm.",
       effect: "irreversible",
       inputSchema: {
         type: "object",

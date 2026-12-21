@@ -4,25 +4,115 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sponsor Desk: Lena Okafor (demo creator)</title>
+    <meta name="description" content="Lena Okafor's Sponsor Desk: her media kit, and the desk where brands' AI agents make offers. Every agent's offer needs a chit signed by the brand, checked here in Lena's own code.">
+    <link rel="icon" href="design/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="design/checkpoint.css">
     <link rel="stylesheet" href="assistant.css">
-    <script type="module" src="script.js"></script>
+    <link rel="stylesheet" href="creator.css">
+    <script type="module" src="js/creator-page.js"></script>
     <script type="module" src="site.js"></script>
-    <style>
-      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; color: #0D0E10; }
-    </style>
   </head>
   <body>
-    <header>
-      <h1>Sponsor Desk: Lena Okafor</h1>
-      <p>Demo creator with example data. Brands and their agents can ask about her audience and send her desk an offer. She reviews every offer herself.</p>
+    <header class="cp-header">
+      <a class="cp-brand" href="./">
+        <span class="mono-mark" aria-hidden="true">LO</span>
+        Sponsor Desk <span class="brand-sub">Lena Okafor</span>
+      </a>
+      <nav class="top-nav" aria-label="This desk">
+        <a href="#checkpoint">How offers are checked</a>
+        <a href="@lenatechreviews/inbox" class="nav-inbox">Inbox <span id="nav-count" class="count" hidden></span></a>
+        <a href="#assistant">Ask the desk</a>
+        <span class="cp-demo">demo creator · made up</span>
+      </nav>
     </header>
-    <main>
-      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask Lena's Sponsor Desk</h2>
-        <p>Ask who watches the channel, which formats she offers, or send an offer.</p>
-        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+
+    <main class="page">
+      <section class="hero" aria-labelledby="name">
+        <div class="kit">
+          <p class="cp-label">@lenatechreviews · YouTube</p>
+          <h1 id="name">Lena Okafor</h1>
+          <p class="niche">Audio gear and home-studio tech reviews.</p>
+          <dl class="stats">
+            <div><dt>Subscribers</dt><dd data-kit="subscribers">41.2K</dd></div>
+            <div><dt>Average views</dt><dd data-kit="averageViews">18.4K</dd></div>
+            <div><dt>UK and US</dt><dd>62%</dd></div>
+            <div><dt>Aged 18–34</dt><dd>71%</dd></div>
+          </dl>
+          <p class="small">Does not take: gambling, crypto trading, weight-loss products. Offers go through this desk only. Lena never asks for logins or fees.</p>
+        </div>
+
+        <aside id="checkpoint" class="checkpoint" aria-labelledby="checkpoint-title">
+          <div class="gate" aria-hidden="true">
+            <span class="chit-tab">chit</span>
+            <span class="gate-line"></span>
+          </div>
+          <h2 id="checkpoint-title">Agents bring a chit. This desk checks it.</h2>
+          <p class="small">A brand's AI agent may offer only what the brand signed: the most it may pay, for which formats, until when, how many times. Lena's site checks that here, in its own code, before she sees anything.</p>
+          <ol class="gate-steps">
+            <li><b>Signature</b> Each link was signed by the site it names, with the key that site publishes.</li>
+            <li><b>Chain</b> Every site in between made it narrower, never wider.</li>
+            <li><b>Audience</b> It names this desk.</li>
+            <li><b>Time</b> It has not expired.</li>
+            <li><b>Limits</b> The offer fits its amount, format and creator.</li>
+            <li><b>One use</b> Counted on Lena's server, so it cannot be spent twice.</li>
+            <li><b>Her minimum</b> Kept private on her server. A lower offer is refused without saying the number.</li>
+          </ol>
+          <p class="where"><span>In her window, so you see why</span><span>Again on her server, where it counts</span></p>
+        </aside>
+      </section>
+
+      <section class="step" aria-labelledby="formats-title">
+        <div class="step-head">
+          <p class="cp-label">Media kit</p>
+          <h2 id="formats-title">Formats</h2>
+        </div>
+        <ul class="formats">
+          <li><h3>Integrated mention</h3><p>60–90 seconds inside a review.</p><p class="lead">Book 10 days ahead</p></li>
+          <li><h3>Dedicated review video</h3><p>A full video about one product.</p><p class="lead">Book 21 days ahead</p></li>
+          <li><h3>Short</h3><p>Under 60 seconds, vertical.</p><p class="lead">Book 5 days ahead</p></li>
+        </ul>
+      </section>
+
+      <section class="step" aria-labelledby="latest-title">
+        <div class="step-head row">
+          <div>
+            <p class="cp-label">Inbox</p>
+            <h2 id="latest-title">Latest offers</h2>
+          </div>
+          <a class="cp-btn is-outline" href="@lenatechreviews/inbox">Open the inbox</a>
+        </div>
+        <div id="latest" class="latest" aria-live="polite"><p class="small">Loading the inbox…</p></div>
+      </section>
+
+      <section class="step try" aria-labelledby="try-title">
+        <div class="step-head">
+          <p class="cp-label">Try it</p>
+          <h2 id="try-title">Send an offer, or try to cheat</h2>
+        </div>
+        <div class="try-grid">
+          <a class="try-card" data-site="brand" href="https://fernwick-desk.vercel.app/">
+            <span class="cp-label">Fernwick Audio · demo brand</span>
+            <b>Sign a chit and make an offer</b>
+            <span>As Fernwick's marketing manager, sign what its agent may offer, then send it here yourself or through its assistant.</span>
+            <span class="go">fernwick-desk ↗</span>
+          </a>
+          <a class="try-card" data-site="agency" href="https://hopwell-agency.vercel.app/">
+            <span class="cp-label">Hopwell Media · demo agency</span>
+            <b>Watch an agency cheat</b>
+            <span>An agency in the middle raises the limit, edits the brand's link and stretches the dates. See which check stops each.</span>
+            <span class="go">hopwell-agency ↗</span>
+          </a>
+        </div>
+      </section>
+
+      <section id="assistant" class="assistant step" aria-labelledby="assistant-heading">
+        <div class="step-head">
+          <p class="cp-label">Ask the desk</p>
+          <h2 id="assistant-heading">Ask Lena's Sponsor Desk</h2>
+          <p class="cp-sub">Ask who watches the channel, which formats she offers, or how to send an offer. Your messages and this page's data go to the AI provider you choose in the settings. You confirm anything that cannot be undone.</p>
+        </div>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load.</p>
-        <div id="agent-app">
+        <div id="agent-app" class="cp-panel">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
             <div data-ns-slot="chat"></div>
@@ -32,5 +122,10 @@
         </div>
       </section>
     </main>
+
+    <footer class="foot">
+      <p>Lena Okafor, Fernwick Audio and Hopwell Media are made up for this demo, with example numbers.</p>
+      <p>Built with Chit: signed, limited permissions that travel with an AI agent between sites.</p>
+    </footer>
   </body>
 </html>

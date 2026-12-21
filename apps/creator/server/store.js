@@ -8,6 +8,7 @@
 import { MemoryUseLedger } from "../lib/chit/guard.js";
 
 const KEEP_OFFERS = 200;
+const KEEP_REFUSALS = 50;
 const USE_COUNT_SECONDS = 60 * 60 * 24 * 45;
 
 export class MemoryStore {
@@ -15,6 +16,7 @@ export class MemoryStore {
     this.ledger = new MemoryUseLedger();
     this.offers = new Map();
     this.numbers = new Map();
+    this.refusals = new Map();
     this.kind = "memory";
   }
 
@@ -30,6 +32,15 @@ export class MemoryStore {
 
   async listOffers(handle) {
     return [...(this.offers.get(handle) ?? [])].reverse();
+  }
+
+  async addRefusal(handle, refusal) {
+    const list = [...(this.refusals.get(handle) ?? []), refusal];
+    this.refusals.set(handle, list.slice(-KEEP_REFUSALS));
+  }
+
+  async listRefusals(handle) {
+    return [...(this.refusals.get(handle) ?? [])].reverse();
   }
 }
 
@@ -87,6 +98,18 @@ export class UpstashStore {
 
   async listOffers(handle) {
     const [items] = await this.pipeline([["LRANGE", `offers:${handle}`, 0, -1]]);
+    return items.map((item) => JSON.parse(item)).reverse();
+  }
+
+  async addRefusal(handle, refusal) {
+    await this.pipeline([
+      ["RPUSH", `refusals:${handle}`, JSON.stringify(refusal)],
+      ["LTRIM", `refusals:${handle}`, -KEEP_REFUSALS, -1],
+    ]);
+  }
+
+  async listRefusals(handle) {
+    const [items] = await this.pipeline([["LRANGE", `refusals:${handle}`, 0, -1]]);
     return items.map((item) => JSON.parse(item)).reverse();
   }
 }

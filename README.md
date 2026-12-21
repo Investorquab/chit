@@ -23,6 +23,11 @@ Work in progress. What exists today:
     each check, and asks the visitor to confirm;
   - `api/offers.js` (a Vercel function) checks everything again, counts the chit's one
     use and keeps Lena's minimum price private (`server/offers.js`, `server/store.js`).
+  - her page shows her media kit and the checks every agent's offer passes; her inbox, at
+    `/@lenatechreviews/inbox`, lists each saved offer with the sites that signed its
+    chit, in order, and the offers her server refused, with the check that refused each
+    (never the chit or her minimum). Her own page's assistant answers questions and only
+    notes an offer for the visit: offers reach her inbox from a brand's agent, with a chit.
 - `apps/brand/`: the Fernwick Audio brand desk (a made-up brand), at
   https://fernwick-desk.vercel.app/. A visitor plays Fernwick's marketing manager:
   - signs a chit with Fernwick's server key (`api/chits.js`), which signs only within
@@ -45,8 +50,7 @@ signing to Lena's window and server: within the limit it is saved; a second use,
 amount over the limit, a format the chit does not list, a middle site that widened the
 limit and a missing chit are all refused.
 
-Not built yet: Lena's own page and inbox in the new design, and the
-judges' page.
+Not built yet: the judges' page.
 
 ## Run it locally
 

@@ -86,7 +86,8 @@ export class SponsorDesk {
       brand: check.brand,
       format: check.format,
       amountUsd: check.amountUsd,
-      status: "waiting for Lena",
+      status: "noted on this page only",
+      note: "Not sent to Lena's inbox. Her inbox takes offers that come with a chit signed by the brand.",
     };
     this.offers.push(offer);
     return { ...offer };

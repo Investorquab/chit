@@ -14,7 +14,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I can tell you about this creator's audience and formats, and send her desk your offer. She reviews every offer herself.";
+  static GREETING = "I can tell you about Lena's audience and formats, and how a brand's agent sends her desk an offer with a signed chit.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -24,7 +24,7 @@ export class AssistantMount {
   static DIALOGS = {
     send_offer: {
       title: "Send this offer?",
-      sentence: "Lena's desk will receive this offer. Nothing is paid or agreed until she accepts it.",
+      sentence: "This page notes your offer for this visit only. Offers reach Lena's inbox from a brand's agent, with a chit the brand signed. Nothing is paid or agreed.",
       confirm: "Send the offer",
       decline: "Don't send",
     },

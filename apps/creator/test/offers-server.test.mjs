@@ -124,3 +124,31 @@ test("the Upstash store counts uses with INCR and gives back with DECR", async (
   await store.ledger.release("c1:sponsor.offer");
   assert.deepEqual(await store.ledger.reserve("c1:sponsor.offer", 1), { ok: true, used: 1 });
 });
+
+test("refusals on the server are logged for the inbox, without the chit or the minimum", async () => {
+  const { chit, store, send } = await setup();
+  await send({ offer: OFFER });
+  await send({ chit, offer: { ...OFFER, amountUsd: 300 } }, { integration: 500 });
+  await send({ chit, offer: OFFER });
+  await send({ chit, offer: OFFER });
+  const refusals = await store.listRefusals("lenatechreviews");
+  assert.deepEqual(refusals.map((r) => r.failed), ["uses", "minimum", "chit"]);
+  assert.equal(refusals[0].signedBy, BRAND);
+  assert.equal(refusals[1].reason, "Below Lena's minimum for this format.");
+  const text = JSON.stringify(refusals);
+  assert.ok(!text.includes(chit.slice(0, 40)), "no chit");
+  assert.ok(!text.includes("500"), "no minimum");
+});
+
+test("the Upstash store keeps refusals in a short list", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const commands = JSON.parse(init.body);
+    calls.push(...commands);
+    return new Response(JSON.stringify(commands.map((c) => ({ result: c[0] === "LRANGE" ? ['{"failed":"uses"}'] : 1 }))));
+  };
+  const store = new UpstashStore({ url: "https://kv.example", token: "t", fetchImpl });
+  await store.addRefusal("lenatechreviews", { failed: "uses" });
+  assert.deepEqual(calls.map((c) => c[0]), ["RPUSH", "LTRIM"]);
+  assert.deepEqual(await store.listRefusals("lenatechreviews"), [{ failed: "uses" }]);
+});
