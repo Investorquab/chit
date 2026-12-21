@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "sponsor_desk"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

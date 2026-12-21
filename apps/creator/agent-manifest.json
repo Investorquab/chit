@@ -1,0 +1,76 @@
+{
+  "brand": "Sponsor Desk Assistant",
+  "networks": [
+    {
+      "name": "sponsor_desk",
+      "front_man": "desk_assistant",
+      "hocon": "./sponsor_desk.network.json",
+      "description": "Ask about this creator's audience, formats and sponsorship terms, and send her desk an offer.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Who watches this channel, and what formats does she offer?",
+        "Does she take crypto trading sponsors?",
+        "Send an offer from Northbeam Audio: an integrated mention for $720.",
+        "Can you pay her now by card?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and this page's actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sponsor_desk",
+    "front_man": "desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0D0E10"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sponsor_desk",
+        "front_man": "desk_assistant",
+        "aliases": [
+          "sponsor_desk",
+          "desk_assistant"
+        ],
+        "url": "sponsor_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_media_kit",
+      "send_offer"
+    ]
+  }
+}
