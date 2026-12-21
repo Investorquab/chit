@@ -68,6 +68,15 @@ test("signing gives a chit for Lena's desk, and the agent's read shows limits, n
   assert.ok(longest < 120, "no token, only plain fields and a link");
 });
 
+test("a reload, such as saving the assistant's settings, keeps the signed chit for this tab", async () => {
+  const before = await page.locator("#chip b").textContent();
+  await page.reload();
+  await page.locator("#send[data-ready=true]").waitFor();
+  assert.equal(await page.locator("#chip b").textContent(), before);
+  const forAgent = await page.evaluate(async () => (await import("/js/brand-page.js")).BrandPage.chitForAgent());
+  assert.equal(forAgent.ok, true);
+});
+
 test("over the limit: Lena's window refuses it, and the brand page shows her checks", async () => {
   const popup = await send("integration", 2000);
   assert.equal(await popup.locator("h1").textContent(), "This offer was refused");

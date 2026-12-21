@@ -82,14 +82,10 @@ export class BrandPage {
         message.hidden = false;
         return;
       }
-      BrandPage.current = { chit: body.chit, summary: body.summary };
-      BrandPage.giveToEngine();
-      BrandPage.renderChip(body.summary, true);
+      BrandPage.keep({ chit: body.chit, summary: body.summary });
       message.textContent = "Signed by Fernwick's key. Your assistant can now use it, and so can the form in step 2.";
       message.className = "cp-verdict is-ok";
       message.hidden = false;
-      document.querySelector("#send").dataset.ready = "true";
-      document.querySelector("#direct-amount").max = String(Math.max(body.summary.maxAmountUsd * 3, 100));
     } catch {
       message.textContent = "Fernwick's server could not be reached. No chit was signed.";
       message.className = "cp-verdict is-no";
@@ -97,6 +93,48 @@ export class BrandPage {
     } finally {
       button.disabled = false;
     }
+  }
+
+  // ---- keeping the chit for this tab ------------------------------------------------
+
+  static STORE = "fernwick-chit";
+
+  /** Use a signed chit, and keep it for this tab only, so a reload (such as saving the
+   *  assistant's settings) does not lose it. Closing the tab forgets it. */
+  static keep(current) {
+    BrandPage.current = current;
+    try {
+      sessionStorage.setItem(BrandPage.STORE, JSON.stringify(current));
+    } catch {
+      // Storage may be off; the chit still works until the page reloads.
+    }
+    BrandPage.giveToEngine();
+    BrandPage.renderChip(current.summary, true);
+    document.querySelector("#send").dataset.ready = "true";
+  }
+
+  static restore() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(BrandPage.STORE) || "null");
+      if (saved?.chit && Date.parse(saved.summary?.validUntil) > Date.now()) {
+        BrandPage.keep(saved);
+        return true;
+      }
+    } catch {
+      // A damaged entry is ignored.
+    }
+    BrandPage.forget();
+    return false;
+  }
+
+  static forget() {
+    BrandPage.current = null;
+    try {
+      sessionStorage.removeItem(BrandPage.STORE);
+    } catch {
+      // Nothing kept.
+    }
+    if (BrandPage.engine) delete BrandPage.engine.slyData.chit;
   }
 
   // ---- the chit chip ----------------------------------------------------------------
@@ -250,14 +288,13 @@ export class BrandPage {
       BrandPage.sendDirect(direct);
     });
     document.querySelector("#resign").addEventListener("click", () => {
-      BrandPage.current = null;
-      if (BrandPage.engine) delete BrandPage.engine.slyData.chit;
+      BrandPage.forget();
       document.querySelector("#sign-message").hidden = true;
       document.querySelector("#send").dataset.ready = "false";
       BrandPage.previewFromForm(signForm);
     });
     for (const link of document.querySelectorAll("[data-site=creator]")) link.href = `${SITES.creator}/`;
-    BrandPage.previewFromForm(signForm);
+    if (!BrandPage.restore()) BrandPage.previewFromForm(signForm);
   }
 }
 
