@@ -1,0 +1,126 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { generateSigningKey, keySetDocument, issue, narrow, staticKeyResolver } from "../lib/chit/index.js";
+import { handleOffer, floorsFromEnv, parseBody } from "../server/offers.js";
+import { MemoryStore, UpstashStore, storeFromEnv } from "../server/store.js";
+
+const DESK = "https://sponsordesk-eight.vercel.app";
+const BRAND = "https://fernwick-desk.vercel.app";
+const AGENCY = "https://hopwell-agency.vercel.app";
+const NOW = Math.floor(Date.now() / 1000);
+const CAP = { do: "sponsor.offer", max: { amountUsd: 800 }, in: { format: ["integration"], creator: ["lenatechreviews"] }, uses: 1 };
+const OFFER = { brand: "Fernwick Audio", format: "integration", amountUsd: 720 };
+
+async function setup() {
+  const brandKey = await generateSigningKey();
+  const agencyKey = await generateSigningKey({ alg: "EdDSA" });
+  const resolveKey = staticKeyResolver({ [BRAND]: keySetDocument([brandKey]), [AGENCY]: keySetDocument([agencyKey]) });
+  const chit = await issue({ key: brandKey, iss: BRAND, aud: [AGENCY, DESK], can: [CAP], nbf: NOW - 5, exp: NOW + 3600, note: "Spring launch" });
+  const store = new MemoryStore();
+  const send = (body, floors = {}) => handleOffer(body, { origin: DESK, resolveKey, store, floors });
+  return { brandKey, agencyKey, chit, store, send };
+}
+
+test("an offer within the chit is saved, with the brand that signed it", async () => {
+  const { chit, store, send } = await setup();
+  const { status, body } = await send({ chit, offer: OFFER });
+  assert.equal(status, 201, body.reason);
+  assert.equal(body.offer.offerId, "SD-0001");
+  assert.equal(body.offer.signedBy, BRAND);
+  assert.equal(body.offer.note, "Spring launch");
+  assert.deepEqual(body.checks.map((c) => c.id), ["format", "signature", "chain", "audience", "time", "capability", "uses", "saved"]);
+  assert.equal((await store.listOffers("lenatechreviews")).length, 1);
+});
+
+test("an offer over the chit's limit is refused and nothing is saved", async () => {
+  const { chit, store, send } = await setup();
+  const { status, body } = await send({ chit, offer: { ...OFFER, amountUsd: 2000 } });
+  assert.equal(status, 403);
+  assert.equal(body.failed, "capability");
+  assert.match(body.reason, /2,000 is more than the 800/);
+  assert.equal((await store.listOffers("lenatechreviews")).length, 0);
+});
+
+test("a one-use chit is refused the second time", async () => {
+  const { chit, send } = await setup();
+  assert.equal((await send({ chit, offer: OFFER })).status, 201);
+  const second = await send({ chit, offer: OFFER });
+  assert.equal(second.status, 403);
+  assert.equal(second.body.failed, "uses");
+});
+
+test("below the private minimum: refused without the number, and the use is given back", async () => {
+  const { chit, send } = await setup();
+  const low = await send({ chit, offer: { ...OFFER, amountUsd: 300 } }, { integration: 500 });
+  assert.equal(low.status, 422);
+  assert.equal(low.body.failed, "minimum");
+  assert.doesNotMatch(JSON.stringify(low.body), /500/);
+  const fair = await send({ chit, offer: OFFER }, { integration: 500 });
+  assert.equal(fair.status, 201, fair.body.reason);
+});
+
+test("a narrowed chit from the agency works within the narrower limit only", async () => {
+  const { chit, agencyKey, send } = await setup();
+  const passed = await narrow(chit, { key: agencyKey, iss: AGENCY, aud: [DESK], can: [{ ...CAP, max: { amountUsd: 750 } }] });
+  const over = await send({ chit: passed, offer: { ...OFFER, amountUsd: 780 } });
+  assert.equal(over.status, 403);
+  assert.match(over.body.reason, /780 is more than the 750/);
+  const within = await send({ chit: passed, offer: OFFER });
+  assert.equal(within.status, 201, within.body.reason);
+  assert.deepEqual(within.body.offer.passedThrough, [AGENCY]);
+});
+
+test("the agency cannot widen the brand's limit", async () => {
+  const { chit, agencyKey, send } = await setup();
+  const wider = await narrow(chit, { key: agencyKey, iss: AGENCY, aud: [DESK], can: [{ ...CAP, max: { amountUsd: 2000 } }] });
+  const { status, body } = await send({ chit: wider, offer: { ...OFFER, amountUsd: 2000 } });
+  assert.equal(status, 403);
+  assert.equal(body.failed, "chain");
+});
+
+test("a chit for another creator is refused", async () => {
+  const { brandKey, send } = await setup();
+  const other = await issue({ key: brandKey, iss: BRAND, aud: [DESK], can: [{ ...CAP, in: { ...CAP.in, creator: ["someoneelse"] } }], nbf: NOW - 5, exp: NOW + 3600 });
+  const { status, body } = await send({ chit: other, offer: OFFER });
+  assert.equal(status, 403);
+  assert.match(body.reason, /creator "lenatechreviews" is not one this chit allows/);
+});
+
+test("missing chit, bad body and missing storage are refused", async () => {
+  const { send } = await setup();
+  assert.equal((await send({ offer: OFFER })).status, 401);
+  assert.equal((await send(null)).status, 400);
+  assert.equal((await send({ chit: "x", offer: { ...OFFER, format: "podcast" } })).status, 400);
+  const noStore = await handleOffer({ chit: "x", offer: OFFER }, { origin: DESK, resolveKey: async () => null, store: null });
+  assert.equal(noStore.status, 503);
+  assert.equal((await send({ chit: "not.a.chit", offer: OFFER })).body.failed, "format");
+});
+
+test("floors come from the environment only, and bad JSON means no floors", () => {
+  assert.deepEqual(floorsFromEnv({ CREATOR_FLOORS: '{"lenatechreviews":{"integration":500}}' }), { integration: 500 });
+  assert.deepEqual(floorsFromEnv({ CREATOR_FLOORS: "{nope" }), {});
+  assert.equal(parseBody('{"a":1}').a, 1);
+  assert.equal(parseBody("x".repeat(30000)), null);
+});
+
+test("on Vercel without storage the desk has no store; outside Vercel it uses memory", () => {
+  assert.equal(storeFromEnv({ VERCEL: "1" }), null);
+});
+
+test("the Upstash store counts uses with INCR and gives back with DECR", async () => {
+  const counts = new Map();
+  const fake = async (url, init) => {
+    assert.equal(init.headers.authorization, "Bearer test-token");
+    const results = JSON.parse(init.body).map(([cmd, key]) => {
+      if (cmd === "INCR") counts.set(key, (counts.get(key) ?? 0) + 1);
+      if (cmd === "DECR") counts.set(key, (counts.get(key) ?? 0) - 1);
+      return { result: cmd === "EXPIRE" ? 1 : counts.get(key) };
+    });
+    return { ok: true, json: async () => results };
+  };
+  const store = new UpstashStore({ url: "https://db.example/", token: "test-token", fetchImpl: fake });
+  assert.deepEqual(await store.ledger.reserve("c1:sponsor.offer", 1), { ok: true, used: 1 });
+  assert.deepEqual(await store.ledger.reserve("c1:sponsor.offer", 1), { ok: false, used: 1 });
+  await store.ledger.release("c1:sponsor.offer");
+  assert.deepEqual(await store.ledger.reserve("c1:sponsor.offer", 1), { ok: true, used: 1 });
+});

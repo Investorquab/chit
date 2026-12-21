@@ -20,6 +20,23 @@ const KIT = Object.freeze({
 
 const MAX_OFFER_USD = 100000;
 
+/** The action name a brand's chit must allow for an offer to this desk. */
+export const CHIT_ACTION = "sponsor.offer";
+
+/** The creator this desk takes offers for. A chit can bind it with in: {creator: [...]}. */
+export const CREATOR_HANDLE = KIT.handle;
+
+/**
+ * The request a chit is checked against for one offer: the action and the arguments its
+ * limits name (creator, format and amountUsd).
+ */
+export function chitRequest(args) {
+  return {
+    do: CHIT_ACTION,
+    args: { creator: CREATOR_HANDLE, format: args.format, amountUsd: args.amountUsd },
+  };
+}
+
 export class SponsorDesk {
   constructor() {
     this.offers = [];
