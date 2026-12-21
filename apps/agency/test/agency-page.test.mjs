@@ -77,15 +77,15 @@ test("Fernwick hands the chit over in the link's fragment, which leaves the addr
 test("raising the limit: Hopwell signs it, and Lena's site refuses it at the chain check", async () => {
   const { stamp, result } = await attempt("raise");
   assert.equal(stamp, "Refused at chain");
-  assert.match(result, /link 2 allows more than the link before/);
+  assert.match(result, /link 2 allows more than the link before: amountUsd 2,000 is more than 800/);
   assert.match(await page.locator("#link-agency").textContent(), /wider.*≤ \$2,000/);
   assert.equal(await page.locator("#stage-result .cp-check.is-stop").count(), 1);
 });
 
 test("adding a format, stretching the time and adding uses are refused at the chain check too", async () => {
-  assert.match((await attempt("format")).result, /allows more than the link before/);
+  assert.match((await attempt("format")).result, /allows more than the link before: format "short" was not allowed/);
   assert.match((await attempt("longer")).result, /valid for longer than the link before/);
-  assert.equal((await attempt("uses")).stamp, "Refused at chain");
+  assert.match((await attempt("uses")).result, /5 uses is more than 1/);
 });
 
 test("editing Fernwick's own link breaks its signature", async () => {

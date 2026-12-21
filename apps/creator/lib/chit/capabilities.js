@@ -48,17 +48,31 @@ export function normalizeCapability(cap) {
 
 /** True when every request that child allows, parent allows too. */
 export function covers(parent, child) {
-  if (parent.do !== child.do) return false;
+  return widening(parent, child) === null;
+}
+
+/**
+ * How child allows more than parent, in plain words, or null when it does not.
+ * Such as 'amountUsd 2,000 is more than 800' or 'format "dedicated" was not allowed'.
+ */
+export function widening(parent, child) {
+  if (parent.do !== child.do) return `"${child.do}" is not "${parent.do}"`;
   for (const [name, limit] of Object.entries(parent.max ?? {})) {
     const childLimit = child.max?.[name];
-    if (childLimit === undefined || childLimit > limit) return false;
+    if (childLimit === undefined) return `it drops the limit on ${name}`;
+    if (childLimit > limit) return `${name} ${formatNumber(childLimit)} is more than ${formatNumber(limit)}`;
   }
   for (const [name, values] of Object.entries(parent.in ?? {})) {
     const childValues = child.in?.[name];
-    if (childValues === undefined || !childValues.every((value) => values.includes(value))) return false;
+    if (childValues === undefined) return `it drops the list of allowed ${name} values`;
+    const extra = childValues.find((value) => !values.includes(value));
+    if (extra !== undefined) return `${name} "${extra}" was not allowed`;
   }
-  if (parent.uses !== undefined && (child.uses === undefined || child.uses > parent.uses)) return false;
-  return true;
+  if (parent.uses !== undefined) {
+    if (child.uses === undefined) return "it drops the limit on uses";
+    if (child.uses > parent.uses) return `${child.uses} uses is more than ${parent.uses}`;
+  }
+  return null;
 }
 
 /**

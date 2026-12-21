@@ -6,7 +6,7 @@
 
 import { decodeLink, splitLinks, normalizeOrigin, ChitFormatError, VERSION, MAX_LINKS } from "./token.js";
 import { importPublicKey, verifyBytes, keyId, ALGORITHMS } from "./keys.js";
-import { covers, match, normalizeCapability } from "./capabilities.js";
+import { covers, match, normalizeCapability, widening } from "./capabilities.js";
 import { sha256Base64url, utf8 } from "./encoding.js";
 
 export const CLOCK_SKEW_SECONDS = 60;
@@ -113,7 +113,9 @@ export async function verify(token, { audience, request, resolveKey, now } = {})
     if (child.nbf < parent.nbf || child.exp > parent.exp) return fail("chain", `${step} is valid for longer than the link before`);
     for (const cap of child.can) {
       if (!parent.can.some((parentCap) => covers(parentCap, cap))) {
-        return fail("chain", `${step} allows more than the link before ("${cap.do}" is wider)`);
+        const same = parent.can.find((parentCap) => parentCap.do === cap.do);
+        const why = same ? widening(same, cap) : `"${cap.do}" was not allowed`;
+        return fail("chain", `${step} allows more than the link before: ${why}`);
       }
     }
   }

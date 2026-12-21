@@ -284,3 +284,13 @@ test("time lines are short and readable", async () => {
   const late = await check(root, resolveKey, { now: NOW + 30 * DAY });
   assert.match(late.reason, /^this chit expired on \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/);
 });
+
+test("widening names what a wider capability adds", async () => {
+  const { widening } = await import("../src/index.js");
+  const parent = { do: "sponsor.offer", max: { amountUsd: 800 }, in: { format: ["integration"] }, uses: 1 };
+  assert.equal(widening(parent, { ...parent, max: { amountUsd: 600 } }), null);
+  assert.equal(widening(parent, { ...parent, max: { amountUsd: 2000 } }), "amountUsd 2,000 is more than 800");
+  assert.equal(widening(parent, { ...parent, in: { format: ["integration", "dedicated"] } }), 'format "dedicated" was not allowed');
+  assert.equal(widening(parent, { ...parent, uses: 5 }), "5 uses is more than 1");
+  assert.equal(widening(parent, { do: "sponsor.offer", in: { format: ["integration"] }, uses: 1 }), "it drops the limit on amountUsd");
+});

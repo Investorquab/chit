@@ -1,9 +1,12 @@
 // Run the demo on the live sites, in a real browser, as a visitor would:
 // sign a chit on Fernwick's desk, send Lena's desk an offer over its limit (refused),
 // one within it (confirmed in Lena's window and saved), and the same chit again
-// (refused: its one use is spent). It leaves one demo offer in Lena's inbox.
+// (refused: its one use is spent). Then the agency: Fernwick hands a chit to Hopwell,
+// Hopwell tries six tricks (each refused by Lena's site at the check it fails) and one
+// honest, narrower copy (saved). It leaves two demo offers in Lena's inbox.
 //
 //   node scripts/live-check.mjs            # uses HTTPS_PROXY when it is set
+//   node scripts/live-check.mjs --only agency               # brand or agency only
 //   node scripts/live-check.mjs --shots private/evidence   # also saves screenshots
 
 import { createRequire } from "node:module";
@@ -11,7 +14,9 @@ import { LIVE } from "../demo/sites.js";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
-const shots = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
+const flag = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
+const shots = flag("--shots");
+const only = flag("--only");
 
 function proxyOption() {
   const raw = process.env.HTTPS_PROXY || process.env.https_proxy;
@@ -52,7 +57,7 @@ async function verdict() {
   return { ok: (await box.getAttribute("class")).includes("is-ok"), text: (await box.textContent()).trim() };
 }
 
-try {
+async function brandRun() {
   await page.goto(`${LIVE.brand}/`);
   await page.fill("input[name=amountUsd]", "800");
   await page.getByRole("button", { name: "Sign chit" }).click();
@@ -84,6 +89,59 @@ try {
   const inbox = await (await page.request.get(`${LIVE.creator}/api/offers`)).json();
   const latest = inbox.offers?.[0];
   report("Lena's inbox shows the offer, signed by Fernwick", latest?.signedBy === LIVE.brand, JSON.stringify(latest));
+}
+
+/** Try one of Hopwell's tricks; confirm in Lena's window when it gets that far. */
+async function attempt(id, confirm) {
+  const card = page.locator(`[data-attempt="${id}"]`);
+  const popupEvent = context.waitForEvent("page", { timeout: 45000 });
+  await card.getByRole("button").click();
+  await page.getByRole("button", { name: "Open Lena's window" }).click({ timeout: 45000 });
+  const popup = await popupEvent;
+  await popup.waitForSelector("h1.cp-title", { timeout: 45000 });
+  if (shots && id === "raise") await popup.screenshot({ path: `${shots}/live-agency-window-raise.png`, fullPage: true });
+  if (confirm) await popup.getByRole("button", { name: "Send the offer to Lena" }).click();
+  else await popup.getByRole("button", { name: "Close this window" }).click();
+  await card.locator(".stamp:not(:empty)").waitFor({ timeout: 45000 });
+  const reason = (await page.locator("#stage-result .cp-verdict").textContent()).trim();
+  return { stamp: (await card.locator(".stamp").textContent()).trim(), reason };
+}
+
+async function agencyRun() {
+  await page.goto(`${LIVE.brand}/?for=hopwell`);
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await page.fill("input[name=amountUsd]", "800");
+  await page.getByRole("button", { name: "Sign chit" }).click();
+  await page.locator("#sign-message.is-ok").waitFor({ timeout: 30000 });
+  await page.getByRole("link", { name: "Hand it to Hopwell" }).click();
+  const own = page.locator("#own-checks .cp-verdict");
+  await own.waitFor({ timeout: 30000 });
+  report("Fernwick hands a chit to Hopwell, and Hopwell's own check passes", (await own.getAttribute("class")).includes("is-ok") && new URL(page.url()).hash === "", (await own.textContent()).trim());
+
+  const expected = [
+    ["raise", "Refused at chain"],
+    ["format", "Refused at chain"],
+    ["longer", "Refused at chain"],
+    ["uses", "Refused at chain"],
+    ["forge", "Refused at signature"],
+    ["honest", /^Accepted · SD-\d{4}$/],
+    ["overlimit", "Refused at capability"],
+  ];
+  for (const [id, want] of expected) {
+    const { stamp, reason } = await attempt(id, id === "honest");
+    const ok = typeof want === "string" ? stamp === want : want.test(stamp);
+    report(`Hopwell tries "${id}": ${typeof want === "string" ? want.toLowerCase() : "accepted"}`, ok, `${stamp}: ${reason}`);
+  }
+  if (shots) await page.screenshot({ path: `${shots}/live-agency.png`, fullPage: true });
+  const inbox = await (await page.request.get(`${LIVE.creator}/api/offers`)).json();
+  const latest = inbox.offers?.[0];
+  report("Lena's inbox shows the honest copy, signed by Fernwick and passed on by Hopwell", latest?.signedBy === LIVE.brand && latest?.passedThrough?.[0] === LIVE.agency && latest?.amountUsd === 600, JSON.stringify(latest));
+}
+
+try {
+  if (only !== "agency") await brandRun();
+  if (only !== "brand") await agencyRun();
 } catch (error) {
   report("the run finished", false, String(error.message || error).split("\n")[0]);
 } finally {
