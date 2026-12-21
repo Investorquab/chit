@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "agency_desk",
+      "front_man": "agency_agent",
+      "aliases": [
+        "agency_desk",
+        "agency_agent"
+      ],
+      "url": "agency_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

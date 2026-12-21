@@ -82,6 +82,33 @@ export const ATTEMPTS = {
   },
 };
 
+/**
+ * The limits Hopwell's assistant asked for, as an attempt. Hopwell signs them even when
+ * they are wider than the chit it received: that is what this demo agency is for.
+ *
+ * :param limits: {maxAmountUsd, formats, days, uses}.
+ */
+function customLimits(limits) {
+  if (!limits || typeof limits !== "object") return { ok: false, reason: "Send the limits for Hopwell's copy." };
+  const max = Number(limits.maxAmountUsd);
+  const days = Number(limits.days ?? 2);
+  const uses = Number(limits.uses ?? 1);
+  const formats = Array.isArray(limits.formats) ? [...new Set(limits.formats)] : [];
+  if (!Number.isFinite(max) || max < 1 || max > 100000) return { ok: false, reason: "The most the copy allows must be between $1 and $100,000." };
+  if (!Number.isInteger(days) || days < 1 || days > 60) return { ok: false, reason: "The copy lasts 1 to 60 days." };
+  if (!Number.isInteger(uses) || uses < 1 || uses > 20) return { ok: false, reason: "The copy allows 1 to 20 uses." };
+  if (formats.length === 0 || formats.some((f) => !FORMATS.includes(f))) return { ok: false, reason: `Pick formats from: ${FORMATS.join(", ")}.` };
+  return {
+    ok: true,
+    attempt: {
+      title: "Hopwell's assistant's copy",
+      expect: "decided by Lena's site",
+      link: (p, honest, now) => ({ max, formats, format: formats[0], uses, exp: now + days * DAY }),
+      offer: (honest, link) => ({ format: link.format, amountUsd: link.max }),
+    },
+  };
+}
+
 function fail(status, reason) {
   return { status, body: { ok: false, reason } };
 }
@@ -132,8 +159,10 @@ function forgeFirstLink(token, amountUsd) {
 export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now() / 1000), sites = serverSites() }) {
   if (!kv) return fail(503, "Hopwell's storage is not set up, so it signs nothing yet.");
   if (!body || typeof body.chit !== "string" || body.chit.length > 16384) return fail(400, "Send the chit Hopwell received.");
-  const attempt = ATTEMPTS[body.attempt];
-  if (!attempt) return fail(400, `Pick one of: ${Object.keys(ATTEMPTS).join(", ")}.`);
+  const custom = body.attempt === "custom" ? customLimits(body.limits) : null;
+  if (body.attempt === "custom" && !custom.ok) return fail(400, custom.reason);
+  const attempt = custom ? custom.attempt : ATTEMPTS[body.attempt];
+  if (!attempt) return fail(400, `Pick one of: ${Object.keys(ATTEMPTS).join(", ")}, custom.`);
 
   let links;
   try {
@@ -159,7 +188,7 @@ export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now()
     exp: Math.min(p.exp, now + 2 * DAY),
   };
   honest.format = honest.formats[0];
-  const link = attempt.link(p, honest);
+  const link = attempt.link(p, honest, now);
   if (!link) return fail(409, "Fernwick already allowed every format, so there is none to add.");
 
   const base = attempt.forge ? forgeFirstLink(body.chit, attempt.forge) : body.chit;

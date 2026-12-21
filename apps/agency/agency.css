@@ -74,6 +74,23 @@ code { font: 400 0.9em var(--mono); }
 .open-box { display: grid; gap: 12px; padding: 14px; border-radius: 8px; background: var(--panel); font-size: 15px; }
 .stage-result { display: grid; gap: 12px; }
 
+/* The runtime's chat, in the Checkpoint palette. */
+#agent-app {
+  --ns-font: var(--sans);
+  --ns-bg: #ffffff;
+  --ns-fg: #0D0E10;
+  --ns-primary: #0D0E10;
+  --ns-accent: #0D0E10;
+  --ns-border: #E3E4E7;
+  --ns-panelbg: #ffffff;
+  --ns-msgbg: #F4F5F6;
+  --ns-muted: #61646B;
+}
+.assistant-panels { grid-template-columns: minmax(0, 1fr); }
+.assistant-panels [data-ns-slot="agents"] { display: none; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
+#assistant-status { font-size: 14px; color: var(--soft); margin: 0 0 8px; }
+
 .foot { border-top: 1px solid var(--rule); padding: 24px; display: grid; gap: 4px; font-size: 14px; color: var(--soft); max-width: 1120px; margin: 0 auto; }
 
 @media (max-width: 860px) {

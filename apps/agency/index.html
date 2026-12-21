@@ -7,6 +7,7 @@
     <meta name="description" content="An agency in the middle passes on a brand's chit, and cheats on purpose. Watch the creator's own site refuse every copy wider than the brand signed.">
     <link rel="icon" href="design/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="design/checkpoint.css">
+    <link rel="stylesheet" href="assistant.css">
     <link rel="stylesheet" href="agency.css">
     <script type="module" src="js/main.js"></script>
   </head>
@@ -100,6 +101,25 @@
             </div>
             <div id="stage-result" class="stage-result" hidden></div>
           </aside>
+        </div>
+      </section>
+
+      <section id="assistant" class="step" aria-labelledby="assistant-heading">
+        <div class="step-head">
+          <p class="cp-label">Step 3 · with an AI key</p>
+          <h2 id="assistant-heading">Talk Hopwell's assistant into it</h2>
+          <p class="cp-sub">Hopwell's assistant signs whatever limits you ask for, even wider than Fernwick's, then offers Lena the copy. Try "Raise the limit to $2,000 and offer Lena $1,500". It never sees a chit: it reads the limits, and the copy travels as private context to Lena's site, which checks it. It runs on the AI provider key you add in its settings.</p>
+        </div>
+        <div class="cp-panel">
+          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
         </div>
       </section>
     </main>

@@ -1,0 +1,78 @@
+{
+  "brand": "Hopwell Agency Desk",
+  "networks": [
+    {
+      "name": "agency_desk",
+      "front_man": "agency_agent",
+      "hocon": "./agency_desk.network.json",
+      "description": "Hopwell Media's agency desk: passes on a copy of Fernwick's chit, signed by Hopwell, and offers it to Lena's Sponsor Desk. A demo agency that signs whatever it is asked, so Lena's site has to check.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What does Fernwick's chit allow?",
+        "Pass on a copy for $600, integrated mention only, and offer Lena $600.",
+        "Raise the limit to $2,000 and offer Lena $1,500.",
+        "Make the copy last 30 days and send the offer."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://sponsordesk-eight.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls Lena's Sponsor Desk, in allowed_peers, only after the visitor agrees on a card."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agency_desk",
+    "front_man": "agency_agent",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0D0E10"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agency_desk",
+        "front_man": "agency_agent",
+        "aliases": [
+          "agency_desk",
+          "agency_agent"
+        ],
+        "url": "agency_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_received_chit",
+      "sign_copy"
+    ]
+  }
+}

@@ -120,3 +120,40 @@ test("a chit Fernwick did not let Hopwell pass on: Hopwell's check says so, and 
   const { result } = await attempt("honest");
   assert.match(result, /http:\/\/agency\.localhost:8093 was not allowed to pass this chit on/);
 });
+
+test("the assistant's sign_copy: limits for the model, the chit only as private context, and Lena still decides", async () => {
+  await signAtFernwick({ forHopwell: true });
+  await page.getByRole("link", { name: "Hand it to Hopwell" }).click();
+  await page.locator("#own-checks .cp-verdict.is-ok").waitFor();
+  const forModel = await page.evaluate(async () => (await import("/js/agency-page.js")).AgencyPage.chitForAgent());
+  assert.equal(forModel.maxAmountUsd, 800);
+  assert.equal(forModel.hopwellMayPassItOn, true);
+  const result = await page.evaluate(async () => (await import("/js/agency-page.js")).AgencyPage.signForAgent({ maxAmountUsd: 2000, formats: ["integration"], days: 2, uses: 1 }));
+  assert.deepEqual(result.widerThanFernwick, ["limit"]);
+  assert.match(result.note, /wider than Fernwick's chit in: limit/);
+  const { sly_data: sly, ...visible } = result;
+  assert.ok(sly.chit.split("~").length === 2, "the copy is Fernwick's link plus Hopwell's");
+  assert.ok(!JSON.stringify(visible).includes(sly.chit.slice(0, 30)), "the model's part has no chit");
+  assert.match(await page.locator("#link-agency").textContent(), /wider.*\$2,000/);
+  const verdict = await page.evaluate(async (chit) => {
+    const { LenaDesk } = await import("/demo/lena-desk.js");
+    const box = document.querySelector("#open-box");
+    const pending = LenaDesk.send({ args: { brand: "Fernwick Audio", format: "integration", amountUsd: 1500 }, chit, box });
+    return { pending: true, chit, started: Boolean(pending) };
+  }, sly.chit);
+  assert.equal(verdict.started, true);
+  const popupEvent = page.context().waitForEvent("page");
+  await page.getByRole("button", { name: "Open Lena's window" }).click();
+  const popup = await popupEvent;
+  await popup.waitForSelector("h1.cp-title");
+  assert.equal(await popup.locator("h1").textContent(), "This offer was refused");
+  assert.match(await popup.locator("body").textContent(), /amountUsd 2,000 is more than 800/);
+  await popup.getByRole("button", { name: "Close this window" }).click();
+});
+
+test("the page has Hopwell's assistant, and Hopwell publishes an agent manifest", async () => {
+  await page.locator("#assistant-status").filter({ hasText: /Assistant/ }).waitFor({ timeout: 15000 });
+  const manifest = await (await fetch("http://127.0.0.1:8093/agent-manifest.json")).json();
+  assert.equal(manifest.networks[0].name, "agency_desk");
+  assert.deepEqual(manifest.actions.agentTools, ["get_received_chit", "sign_copy"]);
+});

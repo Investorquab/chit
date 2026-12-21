@@ -65,6 +65,7 @@ export class AgencyPage {
     document.querySelector("#tricks").dataset.ready = "true";
     AgencyPage.renderBrandLink(links[0].claims);
     AgencyPage.ownCheck(chit, links.at(-1).claims);
+    AgencyPage.giveToEngine();
   }
 
   static forget() {
@@ -77,6 +78,72 @@ export class AgencyPage {
     document.querySelector("#empty").hidden = false;
     document.querySelector("#chain-view").hidden = true;
     document.querySelector("#tricks").dataset.ready = "false";
+    if (AgencyPage.engine) delete AgencyPage.engine.slyData.chit;
+  }
+
+  // ---- Hopwell's assistant ------------------------------------------------------------
+
+  static engine = null;
+
+  /** Give Fernwick's chit to the assistant's engine as private context, again after
+   *  each new chat, so a new chat starts from Fernwick's chit, not an earlier copy. */
+  static attachEngine(engine) {
+    if (!engine) return;
+    AgencyPage.engine = engine;
+    const reset = engine.resetHistory.bind(engine);
+    engine.resetHistory = () => {
+      reset();
+      AgencyPage.giveToEngine();
+    };
+    AgencyPage.giveToEngine();
+  }
+
+  static giveToEngine() {
+    if (AgencyPage.engine && AgencyPage.chit) AgencyPage.engine.slyData.chit = AgencyPage.chit;
+  }
+
+  /** What the assistant may know about Fernwick's chit: its limits, not the chit. */
+  static chitForAgent() {
+    if (!AgencyPage.chit) return { ok: false, reason: "Hopwell has no chit yet. The visitor gets one from Fernwick with the button in step 1." };
+    const links = decode(AgencyPage.chit);
+    const leaf = links.at(-1).claims;
+    const cap = leaf.can[0];
+    return {
+      ok: true,
+      signedBy: links[0].claims.iss,
+      maxAmountUsd: cap.max?.amountUsd,
+      formats: cap.in?.format ?? [],
+      creator: cap.in?.creator?.[0],
+      uses: cap.uses,
+      validUntil: new Date(leaf.exp * 1000).toISOString(),
+      hopwellMayPassItOn: leaf.aud.includes(SITES.agency),
+      lenasDesk: `${SITES.creator}/`,
+    };
+  }
+
+  /**
+   * Sign a copy of Fernwick's chit with the limits the assistant asked for. The copy
+   * goes back as private context (sly_data), for the next offer to Lena's desk.
+   */
+  static async signForAgent(args) {
+    if (!AgencyPage.chit) return { ok: false, reason: "Hopwell has no chit yet. The visitor gets one from Fernwick first." };
+    const response = await fetch(new URL("../api/pass", import.meta.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chit: AgencyPage.chit, attempt: "custom", limits: args }),
+    });
+    const signed = await response.json().catch(() => ({ ok: false, reason: `Hopwell's server answered ${response.status}.` }));
+    if (!signed.ok) return { ok: false, reason: signed.reason };
+    AgencyPage.renderCopy(signed);
+    const wider = signed.changes.filter((c) => c.wider).map((c) => c.field);
+    return {
+      ok: true,
+      copy: Object.fromEntries(signed.changes.map((c) => [c.field, c.to])),
+      fernwickAllowed: Object.fromEntries(signed.changes.map((c) => [c.field, c.from])),
+      widerThanFernwick: wider,
+      note: wider.length ? `This copy is wider than Fernwick's chit in: ${wider.join(", ")}. Lena's site checks it.` : "This copy is within Fernwick's chit.",
+      sly_data: { chit: signed.chit },
+    };
   }
 
   static renderBrandLink(claims) {
