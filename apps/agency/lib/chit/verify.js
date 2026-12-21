@@ -140,8 +140,8 @@ export async function verify(token, { audience, request, resolveKey, now } = {})
 
   // 5. Time.
   if (time + CLOCK_SKEW_SECONDS < leaf.nbf) return fail("time", "this chit is not valid yet", { chit });
-  if (time >= leaf.exp) return fail("time", `this chit expired on ${new Date(leaf.exp * 1000).toISOString()}`, { chit });
-  pass("time", `valid until ${new Date(leaf.exp * 1000).toISOString()}`);
+  if (time >= leaf.exp) return fail("time", `this chit expired on ${utc(leaf.exp)}`, { chit });
+  pass("time", `valid until ${utc(leaf.exp)}`);
 
   // 6. Capability: the request fits one of the leaf's capabilities.
   const found = match(leaf.can, request);
@@ -149,4 +149,9 @@ export async function verify(token, { audience, request, resolveKey, now } = {})
   pass("capability", `"${request.do}" within its limits`);
 
   return { ok: true, reason: "allowed", checks, chit, cap: found.cap };
+}
+
+/** "2026-12-24 21:16 UTC": short and readable in a check line. */
+function utc(seconds) {
+  return `${new Date(seconds * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }

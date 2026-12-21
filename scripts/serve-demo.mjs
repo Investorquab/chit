@@ -44,11 +44,22 @@ function headersFor(pathname, type) {
   return headers;
 }
 
-function handlerFor(folder, extra = {}) {
+/** The exact-path rewrites in a site's vercel.json, such as the key set to /api/keys. */
+async function rewritesOf(folder) {
+  try {
+    const config = JSON.parse(await readFile(path.join(folder, "vercel.json"), "utf8"));
+    return new Map((config.rewrites ?? []).map((rule) => [rule.source, rule.destination]));
+  } catch {
+    return new Map();
+  }
+}
+
+function handlerFor(folder, extra = {}, rewrites = new Map()) {
   return async (req, res) => {
     try {
       const url = new URL(req.url, "http://local");
-      const pathname = decodeURIComponent(url.pathname);
+      const asked = decodeURIComponent(url.pathname);
+      const pathname = Object.hasOwn(extra, asked) ? asked : (rewrites.get(asked) ?? asked);
       // Test-only files, such as a caller page or a key set made by the test.
       if (Object.hasOwn(extra, pathname)) {
         const { type, body } = extra[pathname];
@@ -87,7 +98,8 @@ export async function startDemo({ only = Object.keys(APPS), extra = {} } = {}) {
     const origin = new URL(LOCAL[name]);
     // brand.localhost and agency.localhost are this machine too, on their own ports.
     const host = origin.hostname.endsWith(".localhost") ? "127.0.0.1" : origin.hostname;
-    const server = http.createServer(handlerFor(path.join(ROOT, APPS[name]), extra[name]));
+    const folder = path.join(ROOT, APPS[name]);
+    const server = http.createServer(handlerFor(folder, extra[name], await rewritesOf(folder)));
     await new Promise((resolve, reject) => {
       server.once("error", reject);
       server.listen(Number(origin.port), host, resolve);

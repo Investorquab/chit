@@ -24,6 +24,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.5 var(--sans); font-variant-numeric: tabular-nums; }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-underline-offset: 3px; }

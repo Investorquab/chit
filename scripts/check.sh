@@ -20,4 +20,4 @@ for site in "$ROOT"/apps/*/; do
 done
 shopt -s nullglob globstar
 tests=("$ROOT"/packages/*/test/**/*.test.mjs "$ROOT"/apps/*/test/**/*.test.mjs)
-if [ ${#tests[@]} -gt 0 ]; then node --test "${tests[@]}"; else echo "== no tests yet"; fi
+if [ ${#tests[@]} -gt 0 ]; then node --test --test-concurrency=1 "${tests[@]}"; else echo "== no tests yet"; fi

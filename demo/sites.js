@@ -22,3 +22,8 @@ export function sitesFor(hostname = globalThis.location?.hostname) {
 }
 
 export const SITES = sitesFor();
+
+/** The addresses for server code: live on Vercel, local anywhere else. */
+export function serverSites(env = globalThis.process?.env ?? {}) {
+  return env.VERCEL ? LIVE : LOCAL;
+}

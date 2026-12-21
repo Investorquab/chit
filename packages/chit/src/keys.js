@@ -42,14 +42,35 @@ export async function keyId(jwk) {
 /**
  * Create a signing key pair.
  *
- * :return: {alg, kid, privateKey, publicJwk}. privateKey is a non-extractable CryptoKey
- *   that can be stored in IndexedDB; publicJwk goes in /.well-known/chit-keys.json.
+ * :param extractable: Only for a server that must keep the key in its own secret
+ *   storage: also return privateJwk. Pages keep the default, false.
+ * :return: {alg, kid, privateKey, publicJwk}, plus privateJwk when extractable.
+ *   privateKey is a CryptoKey that can be stored in IndexedDB; publicJwk goes in
+ *   /.well-known/chit-keys.json.
  */
-export async function generateSigningKey({ alg = "ES256" } = {}) {
+export async function generateSigningKey({ alg = "ES256", extractable = false } = {}) {
   const spec = algorithm(alg);
-  const pair = await subtle().generateKey(spec.generate, false, ["sign", "verify"]);
+  const pair = await subtle().generateKey(spec.generate, extractable, ["sign", "verify"]);
   const jwk = publicJwk(await subtle().exportKey("jwk", pair.publicKey));
-  return { alg, kid: await keyId(jwk), privateKey: pair.privateKey, publicJwk: jwk };
+  const key = { alg, kid: await keyId(jwk), privateKey: pair.privateKey, publicJwk: jwk };
+  if (!extractable) return key;
+  const privateJwk = await subtle().exportKey("jwk", pair.privateKey);
+  // Load it back non-extractable, so code that signs with it cannot read it out.
+  return { ...(await importSigningKey({ alg, privateJwk })), privateJwk };
+}
+
+/**
+ * Load a stored private key for signing, non-extractable.
+ *
+ * :return: {alg, kid, privateKey, publicJwk}.
+ */
+export async function importSigningKey({ alg, privateJwk }) {
+  const spec = algorithm(alg);
+  const jwk = publicJwk(privateJwk);
+  if (jwk.kty !== spec.kty || typeof privateJwk.d !== "string") throw new TypeError(`not a private ${alg} key`);
+  const { key_ops: _ops, ext: _ext, ...material } = privateJwk;
+  const privateKey = await subtle().importKey("jwk", material, spec.import, false, ["sign"]);
+  return { alg, kid: await keyId(jwk), privateKey, publicJwk: jwk };
 }
 
 export async function importPublicKey(alg, jwk) {

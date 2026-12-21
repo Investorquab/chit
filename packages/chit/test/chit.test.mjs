@@ -261,3 +261,26 @@ test("plain http is allowed only for this computer's own names", async () => {
     assert.throws(() => normalizeOrigin(bad), /must use https/);
   }
 });
+
+for (const alg of ["ES256", "EdDSA"]) {
+  test(`${alg}: a server key can be stored as a JWK and loaded back to sign`, async () => {
+    const { importSigningKey } = await import("../src/index.js");
+    const made = await generateSigningKey({ alg, extractable: true });
+    assert.equal(typeof made.privateJwk.d, "string");
+    await assert.rejects(globalThis.crypto.subtle.exportKey("jwk", made.privateKey), "the signing handle itself is not extractable");
+    const loaded = await importSigningKey({ alg, privateJwk: JSON.parse(JSON.stringify(made.privateJwk)) });
+    assert.equal(loaded.kid, made.kid);
+    const token = await issue({ key: loaded, iss: BRAND, aud: [LENA], can: [OFFER_CAP], nbf: NOW - 10, exp: NOW + DAY });
+    const result = await check(token, staticKeyResolver({ [BRAND]: keySetDocument([made]) }));
+    assert.equal(result.ok, true, result.reason);
+    await assert.rejects(importSigningKey({ alg, privateJwk: made.publicJwk }), /not a private/);
+  });
+}
+
+test("time lines are short and readable", async () => {
+  const { root, resolveKey } = await setup();
+  const ok = await check(root, resolveKey);
+  assert.match(ok.checks.find((c) => c.id === "time").detail, /^valid until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/);
+  const late = await check(root, resolveKey, { now: NOW + 30 * DAY });
+  assert.match(late.reason, /^this chit expired on \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/);
+});
