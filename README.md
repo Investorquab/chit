@@ -73,8 +73,15 @@ default. A chit never reaches a model.
 
 ## Use it on your site
 
-The library is in [`packages/chit`](packages/chit) (npm name `agent-chit`): WebCrypto only,
-no dependencies, ES256 and EdDSA. Guarding an action is one call:
+The library is in [`packages/chit`](packages/chit), published on npm as
+[`agent-chit`](https://www.npmjs.com/package/agent-chit) with provenance from this repository's
+GitHub Actions: WebCrypto only, no dependencies, ES256 and EdDSA.
+
+```bash
+npm install agent-chit
+```
+
+Guarding an action is one call:
 
 ```js
 import { createGuard, wellKnownKeyResolver } from "agent-chit";
@@ -91,7 +98,7 @@ specified in [docs/CHIT.md](docs/CHIT.md), with what a chit does not do.
 
 | Path | What it holds |
 |---|---|
-| `packages/chit/` | The library and its tests |
+| `packages/chit/` | The library, its tests and a runnable example; published as `agent-chit` |
 | `apps/creator/` | Lena's Sponsor Desk: her page, inbox, judges' page, `bridge/send-offer.js`, `api/offers.js` |
 | `apps/brand/` | Fernwick's brand desk: signing (`api/chits.js`), its key set, its assistant |
 | `apps/agency/` | Hopwell: receiving, its own check, the copy it signs (`server/agency.js`), its assistant |
