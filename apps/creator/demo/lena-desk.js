@@ -66,7 +66,7 @@ export class LenaDesk {
     return {
       name: "prove_offer",
       description:
-        "Sign this page's proof for one offer to Lena's desk, right before you ask sponsor_desk to send it. Give the exact format id (integration, short or dedicated) and amount you will ask for: Lena's site refuses an offer whose proof was made for a different one. The proof travels on its own, like the chit; never type it. Changes nothing anywhere.",
+        "Sign this page's proof for one offer to Lena's desk. Call it on its own, and ask sponsor_desk only in your next step, after its result: a proof made in the same step as the sponsor_desk call does not reach Lena's site. Give the exact format id (integration, short or dedicated) and amount you will ask for: Lena's site refuses an offer whose proof was made for a different one. The proof travels on its own, like the chit; never type it. Changes nothing anywhere.",
       effect: "read",
       slyData: { reads: ["chit"], writes: ["chit_proof"] },
       inputSchema: {
@@ -90,7 +90,7 @@ export class LenaDesk {
     return {
       ok: true,
       provedFor: { format: args.format, amountUsd: args.amountUsd },
-      note: "Signed with this page's holder key, valid for about five minutes. Now ask sponsor_desk to send exactly this offer.",
+      note: "Signed with this page's holder key, valid for about five minutes. Now, in this next step, ask sponsor_desk to send exactly this offer.",
       sly_data: { chit_proof: proof },
     };
   }
