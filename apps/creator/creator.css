@@ -129,6 +129,7 @@ h3 { font: 700 20px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 4px; }
   .refusals td[data-label]::before { content: attr(data-label); font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
   .refusals td:first-child { white-space: normal; }
   .refusals td:not([data-label]) { display: block; }
+  .refusals td .stop { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chit-tab { animation: none; left: calc(58% - 70px); }

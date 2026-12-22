@@ -2,7 +2,7 @@
 // her server refused, with the check that refused each.
 import { loadInbox, offerCard, money, when, signerName, el } from "./offers-view.js";
 
-const STOPS = { chit: "no chit", format: "format", signature: "signature", chain: "chain", audience: "audience", time: "time", capability: "limits", uses: "one use", minimum: "her minimum" };
+const STOPS = { chit: "no chit", format: "format", signature: "signature", chain: "chain", audience: "audience", time: "time", revocation: "revoked", capability: "limits", holder: "holder key", uses: "one use", minimum: "her minimum" };
 
 function setStat(name, value) {
   document.querySelector(`[data-stat="${name}"]`).textContent = String(value);
