@@ -23,7 +23,7 @@ Fernwick, Hopwell and Lena are made up, and labelled as such on every page.
   sites (S1–S2, M1–M5, L1, N1–N12, F1, R1, P1, P3–P6), run on the live URLs.
 - **Tests:** 112 tests pass with `npm run check`, 38 of them in a real browser across three
   local origins: the brand's signing, the agency's copy, Lena's window and her server.
-- **Live check:** `scripts/live-check.mjs` runs 14 checks against the deployed sites: one
+- **Live check:** `scripts/live-check.mjs` runs 15 checks against the deployed sites: the inspector reads a real chit, one
   honest offer saved, then a second use, an amount over the limit, a format the chit does
   not list, an agency copy that raises the limit, adds a format, lasts longer, allows
   more uses, edits Fernwick's own link or offers more than its own copy: every one refused

@@ -67,6 +67,15 @@ async function brandRun() {
   report("Fernwick signs an $800 chit", signedOk, (await page.locator("#chip").innerText()).replace(/\n/g, " · "));
   if (!signedOk) throw new Error((await signed.textContent()).trim());
 
+  // The inspector, on Lena's site, reads the chit from the link's #fragment.
+  const inspectHref = await page.locator("#inspect-chit a").getAttribute("href");
+  const inspector = await context.newPage();
+  await inspector.goto(inspectHref);
+  await inspector.locator("#verdict").filter({ hasText: /./ }).waitFor({ timeout: 30000 });
+  const inspected = (await inspector.locator("#verdict").textContent()).trim();
+  report("Lena's inspector reads Fernwick's chit: every check passes", inspected === "This chit passes every check." && new URL(inspector.url()).hash === "", inspected);
+  await inspector.close();
+
   let popup = await send("integration", 2000);
   const windowTitle = await popup.locator("h1").textContent();
   if (shots) await popup.screenshot({ path: `${shots}/live-window-refused.png`, fullPage: true });
