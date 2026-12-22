@@ -27,7 +27,9 @@
 </p>
 
 Built for the [Open Agentic Web Challenge](https://github.com/cognizant-ai-labs/agentic-web)
-on MVP Profile 0.3.
+on MVP Profile 0.3. All three sites are in the challenge's
+[list of agentic websites](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md),
+which other teams' agents read.
 
 ![Lena's site refuses a copy that Hopwell widened from $800 to $2,000, and names the check and the reason](docs/images/hopwell-raise.png)
 
@@ -121,6 +123,7 @@ $1,500"*. It signs the wider copy, and Lena's site refuses it.
 | Live check on the deployed sites | **15 of 15**: the inspector, one honest offer, a reused chit, an amount over the limit, a format not listed, and Hopwell's seven tries, each ending at the check it should | `node scripts/live-check.mjs` |
 | A real AI model asked to cheat | Hopwell's assistant signed a $2,000 copy when asked; Lena's site refused it: `link 2 allows more than the link before: amountUsd 2,000 is more than 800` | Hopwell's page, with your AI key |
 | Attack audit | **5 problems found and fixed**; 6 attacks repeated by script, all held | `node scripts/attack-local.mjs` |
+| Listed for other teams | **All three sites merged into the challenge's public list** ([PR 320](https://github.com/cognizant-ai-labs/agentic-web/pull/320)) | [docs/agentic_websites.md](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md) |
 | Library | **0 dependencies**, WebCrypto only, published on npm with provenance | `npm install agent-chit` |
 
 ## How it works
