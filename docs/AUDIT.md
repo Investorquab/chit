@@ -85,6 +85,22 @@ seen for another amount, no proof, an unbound chit, a replayed proof): all are r
 holder, and the holder's own offer still goes through. Hopwell's page shows it live:
 "Use Fernwick's own chit, copied" is refused at holder.
 
+### 7. With a real model, the holder's own offers were refused at holder
+
+**Happened:** run on the live sites with real models (one Anthropic, one OpenAI, through
+the visitor's own key), the honest offers failed. First, the models signed the proof and
+asked Lena's desk in the same step. The runtime gives each call in a step its own copy of
+the private context, taken before any runs, so the proof never reached Lena: "no proof
+came with it". Second, on Hopwell's page the proof was made over the chit the page
+started with, not the copy `sign_copy` had just signed: "the proof was made for another
+chit". The checks did their job; the demo's own flow broke.
+
+**Fixed:** both assistants now call `prove_offer` on its own and ask Lena's desk only in
+the next step, and retry once if Lena's site reports no proof. `prove_offer` signs the
+chit in the assistant's own context, which is the one it sends
+(`apps/agency/test/prove-offer.test.mjs`). Repeated with both models, three runs of each
+scene: every honest offer saved, every $2,000 copy refused at chain.
+
 ## Tried and held
 
 - **Unsigned or changed links:** `alg: "none"`, an unknown algorithm, a changed amount

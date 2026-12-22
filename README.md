@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/agent-chit"><img alt="npm" src="https://img.shields.io/npm/v/agent-chit?color=FF4F00&label=agent-chit"></a>
   <img alt="Conformance" src="https://img.shields.io/badge/conformance-PASS%20×%203%20sites-0B7A43">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-141%20passing-0B7A43">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-143%20passing-0B7A43">
   <img alt="Live check" src="https://img.shields.io/badge/live%20check-17%2F17-0B7A43">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-0-0D0E10">
   <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-0D0E10">
@@ -121,10 +121,10 @@ $1,500"*. It signs the wider copy, and Lena's site refuses it.
 | What | Result | How to repeat it |
 |---|---|---|
 | Challenge conformance (`conformance/check_site.mjs`) on the live URLs | **PASS on all three sites**: S1–S2, M1–M5, L1, N1–N12, F1, R1, P1, P3–P6 | `npm run conformance -- <url>` |
-| Automated tests | **141 pass**, 47 of them in a real browser across three local origins | `npm run check` |
+| Automated tests | **143 pass**, 47 of them in a real browser across three local origins | `npm run check` |
 | Live check on the deployed sites | **17 of 17**: the inspector, one honest offer, a reused chit, a revoked chit, an amount over the limit, a format not listed, and Hopwell's eight tries, each ending at the check it should | `node scripts/live-check.mjs` |
-| A real AI model asked to cheat | Hopwell's assistant signed a $2,000 copy when asked; Lena's site refused it: `link 2 allows more than the link before: amountUsd 2,000 is more than 800` | Hopwell's page, with your AI key |
-| Attack audit | **6 problems found and fixed**, the last that a copied chit worked for anyone; 8 attacks repeated by script, all held | `node scripts/attack-local.mjs` |
+| Real AI models on the live sites | Two models (one Anthropic, one OpenAI), three runs of each scene: asked to raise the limit, Hopwell's assistant signed a $2,000 copy every time, and Lena's site refused it every time: `link 2 allows more than the link before: amountUsd 2,000 is more than 800`. Every honest offer, from Fernwick's assistant and Hopwell's, was proved, confirmed and saved | Hopwell's and Fernwick's pages, with your AI key |
+| Attack audit | **7 problems found and fixed**, the last by running real models on the live sites; 8 attacks repeated by script, all held | `node scripts/attack-local.mjs` |
 | Listed for other teams | **All three sites merged into the challenge's public list** ([PR 320](https://github.com/cognizant-ai-labs/agentic-web/pull/320)) | [docs/agentic_websites.md](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md) |
 | Library | **0 dependencies**, WebCrypto only, published on npm with provenance | `npm install agent-chit` |
 
@@ -328,6 +328,7 @@ library. What it found and fixed:
 | Pages could be framed by another site | `frame-ancestors 'none'`, `nosniff` and a referrer policy on every page except the bridge |
 | A malformed `#chit=` link stopped Hopwell's page | The page draws only a chit of the shape it reads |
 | A copied chit worked for whoever had the copy | Chits are bound to the holder's key; each offer needs a proof from it for that exact offer, taken once |
+| With real models, the holder's own offers were refused at *holder*: the proof was signed in the same step as the call to Lena, and over the page's chit instead of the copy being sent | The assistants prove in their own step first, and the proof covers the chit actually sent |
 
 Held, and repeated by script: `alg: "none"`, unknown algorithms, edited links, widening in
 the middle, skipping Lena's window, replays (also two at the same moment), a copied chit
