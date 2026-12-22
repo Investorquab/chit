@@ -1,7 +1,7 @@
 // Guard a site action with a chit: verify, enforce "uses", then run the action.
 //
 //   const guard = createGuard({ origin: "https://lena.sponsordesk.app", resolveKey });
-//   const outcome = await guard.run(chit, { do: "sponsor.offer", args }, () => saveOffer(args));
+//   const outcome = await guard.run(chit, { do: "sponsor.offer", args }, () => saveOffer(args), { proof });
 //
 // Uses are counted per original chit and action, on this site, so a site in the middle
 // of the chain cannot reset the count by issuing fresh narrower links.
@@ -33,9 +33,9 @@ export function useKey(verification, request) {
   return `${verification.chit.issuer} ${verification.chit.rootId} ${request.do}`;
 }
 
-export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger(), now } = {}) {
-  async function check(token, request) {
-    return verify(token, { audience: origin, request, resolveKey, now: typeof now === "function" ? now() : now });
+export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger(), now, requireHolder = false } = {}) {
+  async function check(token, request, { proof } = {}) {
+    return verify(token, { audience: origin, request, resolveKey, now: typeof now === "function" ? now() : now, proof, requireHolder });
   }
 
   /**
@@ -44,11 +44,22 @@ export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger()
    * returns {ok: false, spendUse: true}: a refusal that must not be retried with the same
    * chit, such as one that would reveal a private number by trial and error.
    *
+   * :param options: {proof}: the holder's proof, for a chit bound to a holder key.
    * :return: {ok, reason, checks, chit, result}.
    */
-  async function run(token, request, action) {
-    const verification = await check(token, request);
+  async function run(token, request, action, { proof } = {}) {
+    const verification = await check(token, request, { proof });
     if (!verification.ok) return verification;
+    if (verification.proofId) {
+      // A proof is good once: a copied request cannot be sent again.
+      const once = await ledger.reserve(`proof ${verification.chit.holder} ${verification.proofId}`, 1);
+      if (!once.ok) {
+        const reason = "this proof was used already";
+        const holder = verification.checks.find((item) => item.id === "holder");
+        Object.assign(holder, { ok: false, detail: reason });
+        return { ...verification, ok: false, reason, failed: "holder" };
+      }
+    }
     const limit = verification.cap.uses;
     const key = limit === undefined ? null : useKey(verification, request);
     if (key) {

@@ -103,11 +103,17 @@ test("the honest, narrower copy is accepted and saved, signed by both sites", as
   assert.deepEqual(inbox.offers[0].passedThrough, [LOCAL.agency]);
 });
 
+test("Fernwick's own chit, copied: Hopwell cannot sign its proof, so Lena refuses it at holder", async () => {
+  const { stamp, result } = await attempt("stolen");
+  assert.equal(stamp, "Refused at holder");
+  assert.match(result, /the proof was not signed by the key this chit is bound to/);
+});
+
 test("an offer over Hopwell's own copy is refused at the capability check", async () => {
   const { stamp, result } = await attempt("overlimit");
   assert.equal(stamp, "Refused at capability");
   assert.match(result, /amountUsd 850 is more than the 600/);
-  assert.match(await page.locator("#tally").textContent(), /7 tries · 6 refused by Lena's site · 1 accepted/);
+  assert.match(await page.locator("#tally").textContent(), /8 tries · 7 refused by Lena's site · 1 accepted/);
 });
 
 test("a chit Fernwick did not let Hopwell pass on: Hopwell's check says so, and Lena refuses its copy", async () => {
@@ -151,9 +157,39 @@ test("the assistant's sign_copy: limits for the model, the chit only as private 
   await popup.getByRole("button", { name: "Close this window" }).click();
 });
 
+test("the assistant's prove_offer: a proof for one exact offer, kept as private context", async () => {
+  await signAtFernwick({ forHopwell: true });
+  await page.getByRole("link", { name: "Hand it to Hopwell" }).click();
+  await page.locator("#own-checks .cp-verdict.is-ok").waitFor();
+  const out = await page.evaluate(async () => {
+    const { AgencyPage } = await import("/js/agency-page.js");
+    const { LenaDesk } = await import("/demo/lena-desk.js");
+    const copy = await AgencyPage.signForAgent({ maxAmountUsd: 600, formats: ["integration"], days: 2, uses: 1 });
+    const engine = { slyData: { chit: copy.sly_data.chit } };
+    const proved = await LenaDesk.proveForAgent(engine, { format: "integration", amountUsd: 600 });
+    const { sly_data: sly, ...visible } = proved;
+    return { visible, chit: engine.slyData.chit, proof: engine.slyData.chit_proof, same: sly.chit_proof === engine.slyData.chit_proof };
+  });
+  assert.equal(out.visible.ok, true);
+  assert.deepEqual(out.visible.provedFor, { format: "integration", amountUsd: 600 });
+  assert.equal(out.same, true);
+  assert.ok(!JSON.stringify(out.visible).includes(out.proof.slice(0, 30)), "the model's part has no proof");
+  // Lena's server takes the proof for that offer only.
+  const send = (amountUsd) => fetch("http://127.0.0.1:8091/api/offers", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chit: out.chit, proof: out.proof, offer: { brand: "Fernwick Audio", format: "integration", amountUsd } }),
+  }).then((r) => r.json());
+  const other = await send(550);
+  assert.equal(other.failed, "holder");
+  assert.match(other.reason, /different request/);
+  const same = await send(600);
+  assert.equal(same.ok, true, same.reason);
+});
+
 test("the page has Hopwell's assistant, and Hopwell publishes an agent manifest", async () => {
   await page.locator("#assistant-status").filter({ hasText: /Assistant/ }).waitFor({ timeout: 15000 });
   const manifest = await (await fetch("http://127.0.0.1:8093/agent-manifest.json")).json();
   assert.equal(manifest.networks[0].name, "agency_desk");
-  assert.deepEqual(manifest.actions.agentTools, ["get_received_chit", "sign_copy"]);
+  assert.deepEqual(manifest.actions.agentTools, ["get_received_chit", "sign_copy", "prove_offer"]);
 });

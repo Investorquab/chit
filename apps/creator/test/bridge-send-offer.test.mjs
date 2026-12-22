@@ -19,7 +19,7 @@ test("the shared actions: a public read, and a chit-checked write for the two de
   assert.equal(write.effect, "irreversible");
   assert.equal(write.availability, "bridge");
   assert.equal(write.confirmsInWindow, true);
-  assert.deepEqual(write.slyData, { reads: ["chit"] });
+  assert.deepEqual(write.slyData, { reads: ["chit", "chit_proof"] });
   assert.deepEqual(write.callerOrigins, [LIVE.brand, LIVE.agency]);
   assert.ok(!write.callerOrigins.includes("*"));
   assert.ok(!JSON.stringify(defs[0].execute()).match(/floor|minimum/i));

@@ -19,7 +19,7 @@ the middle can pass on a narrower copy, signed with its own key, never a wider o
 ## Example
 
 ```js
-import { generateSigningKey, issue, narrow, verify, createGuard, wellKnownKeyResolver } from "agent-chit";
+import { generateSigningKey, issue, narrow, prove, holderClaim, createGuard, wellKnownKeyResolver } from "agent-chit";
 
 // The brand signs a chit for its agent.
 const chit = await issue({
@@ -30,19 +30,25 @@ const chit = await issue({
   exp: new Date(Date.now() + 7 * 864e5),
 });
 
-// An agency passes on a narrower copy.
+// An agency passes on a narrower copy, bound to the key its agent holds: a copy of the
+// chit is useless without that key.
+const agentKey = await generateSigningKey();   // in a browser: non-extractable, kept in IndexedDB
 const copy = await narrow(chit, {
   key: agencyKey,
   iss: "https://agency.example",
   aud: ["https://creator.example"],
   can: [{ do: "sponsor.offer", max: { amountUsd: 600 }, in: { format: ["integration"] }, uses: 1 }],
   exp: new Date(Date.now() + 2 * 864e5),
+  cnf: await holderClaim(agentKey.publicJwk),
 });
 
-// The receiving site guards its action: verify, count the use, then act.
-const guard = createGuard({ origin: "https://creator.example", resolveKey: wellKnownKeyResolver() });
-const outcome = await guard.run(copy, { do: "sponsor.offer", args: { amountUsd: 550, format: "integration" } },
-  async () => ({ ok: true, offerId: "SD-0001" }));
+// The agent signs a proof for this exact request with its key.
+const request = { do: "sponsor.offer", args: { amountUsd: 550, format: "integration" } };
+const proof = await prove(copy, { key: agentKey, audience: "https://creator.example", request });
+
+// The receiving site guards its action: verify, check the proof, count the use, then act.
+const guard = createGuard({ origin: "https://creator.example", resolveKey: wellKnownKeyResolver(), requireHolder: true });
+const outcome = await guard.run(copy, request, async () => ({ ok: true, offerId: "SD-0001" }), { proof });
 // outcome.ok, outcome.reason, outcome.failed, outcome.checks: one row per check below.
 ```
 
@@ -58,8 +64,11 @@ const outcome = await guard.run(copy, { do: "sponsor.offer", args: { amountUsd: 
 4. **audience:** the last link names this site.
 5. **time:** it has started and has not ended (60 seconds of clock skew).
 6. **capability:** one capability covers this request's action and arguments.
+7. **holder:** a chit bound to a holder key (`cnf`) comes with a proof from that key for
+   this site, this chit and this request, at most five minutes old. With
+   `requireHolder`, an unbound chit is refused, so a copied chit is never enough.
 
-`createGuard().run()` then counts uses per issuer, first-link id and action, through a
+`createGuard().run()` takes each proof once, then counts uses per issuer, first-link id and action, through a
 ledger you can back with any store (`reserve(key, limit)`, `release(key)`). A use is
 given back when the action fails, unless it returns `{ ok: false, spendUse: true }`.
 
@@ -72,17 +81,20 @@ given back when the action fails, unless it returns `{ ok: false, spendUse: true
 | `issue(claims)` | A new chit |
 | `narrow(chit, claims)` | Append a link; `verify` refuses it if it is wider |
 | `decode(chit)` | Read the links without checking them |
-| `verify(chit, { audience, request, resolveKey, now })` | `{ ok, reason, failed, checks, chit, cap }` |
+| `verify(chit, { audience, request, resolveKey, now, proof, requireHolder })` | `{ ok, reason, failed, checks, chit, cap }` |
+| `holderClaim(publicJwk)` | The `cnf` claim that binds a chit (in `issue` or `narrow`) to a holder key |
+| `prove(chit, { key, audience, request })` | The holder's proof for one request |
+| `CHECKS` | The seven checks, in order |
 | `inspect(chit, { resolveKey, audience?, request? })` | `verify`'s result plus every link in readable form; with no site or request, it checks what the chit itself names, at its own limits |
-| `createGuard({ origin, resolveKey, ledger })` | `check()` and `run()` for a site action |
+| `createGuard({ origin, resolveKey, ledger, requireHolder })` | `check()` and `run(chit, request, action, { proof })` for a site action |
 | `wellKnownKeyResolver({ allowLocal })` | Fetches key sets from public https origins only, at most 64 KB each, cached |
 | `staticKeyResolver(documents)` | Key sets you already hold |
 | `covers(parent, child)`, `widening(parent, child)`, `allows(cap, request)` | The capability rules |
 
 ## What a chit does not do
 
-It is a bearer token within its audience, limits and uses: keep audiences narrow and
-expiry short. It does not replace the person's confirmation before an irreversible
+Without a holder binding it is a bearer token within its audience, limits and uses, so
+bind chits wherever the holder can sign. It does not replace the person's confirmation before an irreversible
 action; it limits what a confirmed action can do. See the full list in
 [docs/CHIT.md](https://github.com/Investorquab/chit/blob/main/docs/CHIT.md).
 

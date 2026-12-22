@@ -54,7 +54,14 @@ async function signLink(key, claims) {
   return `${signingInput}.${bytesToBase64url(signature)}`;
 }
 
-function buildClaims({ iss, aud, can, exp, nbf, id, note }) {
+function normalizeHolder(cnf) {
+  if (!cnf || typeof cnf !== "object" || Object.keys(cnf).length !== 1 || typeof cnf.jkt !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(cnf.jkt)) {
+    throw new ChitFormatError('"cnf" must be {jkt: <the holder key\'s thumbprint>}, from holderClaim()');
+  }
+  return { jkt: cnf.jkt };
+}
+
+function buildClaims({ iss, aud, can, exp, nbf, id, note, cnf }) {
   const claims = {
     v: VERSION,
     id: id ?? randomId(),
@@ -69,6 +76,7 @@ function buildClaims({ iss, aud, can, exp, nbf, id, note }) {
     if (typeof note !== "string" || note.length > 280) throw new ChitFormatError('"note" must be text of at most 280 characters');
     claims.note = note;
   }
+  if (cnf !== undefined) claims.cnf = normalizeHolder(cnf);
   return claims;
 }
 
@@ -83,18 +91,21 @@ function buildClaims({ iss, aud, can, exp, nbf, id, note }) {
  * :param exp: When it stops being valid (a Date or seconds since 1970).
  * :param nbf: When it starts being valid; defaults to now.
  * :param note: Optional text shown to people, such as "Q1 creator campaign".
+ * :param cnf: Optional holder binding, from holderClaim(publicJwk): only whoever holds
+ *   that key can present the chit, each request with a proof from prove().
  * :return: The chit as a string.
  */
-export async function issue({ key, iss, aud, can, exp, nbf, id, note }) {
-  return signLink(key, buildClaims({ iss, aud, can, exp, nbf, id, note }));
+export async function issue({ key, iss, aud, can, exp, nbf, id, note, cnf }) {
+  return signLink(key, buildClaims({ iss, aud, can, exp, nbf, id, note, cnf }));
 }
 
 /**
  * Append a narrower link, signed by a site the current chit names in its audience.
  * narrow() does not check that the new link is narrower: verify() refuses one that is
  * wider, so a careless or hostile site cannot widen a chit by calling this.
+ * A copy of a bound chit must be bound too (cnf), to the next holder's key.
  */
-export async function narrow(token, { key, iss, aud, can, exp, nbf, id, note }) {
+export async function narrow(token, { key, iss, aud, can, exp, nbf, id, note, cnf }) {
   const links = splitLinks(token);
   if (links.length >= MAX_LINKS) throw new ChitFormatError(`a chit can have at most ${MAX_LINKS} links`);
   const previous = decodeLink(links.at(-1));
@@ -106,6 +117,7 @@ export async function narrow(token, { key, iss, aud, can, exp, nbf, id, note }) 
     nbf: nbf ?? Math.max(previous.claims.nbf, Math.floor(Date.now() / 1000)),
     id,
     note,
+    cnf,
   });
   claims.prf = await sha256Base64url(links.at(-1));
   return `${links.join("~")}~${await signLink(key, claims)}`;

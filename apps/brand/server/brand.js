@@ -39,7 +39,7 @@ function fail(reason) {
 /**
  * Check a request for a chit against the brand's ceiling.
  *
- * :param body: {amountUsd, format, days, note, viaAgency}.
+ * :param body: {amountUsd, format, days, note, viaAgency, holder}.
  * :return: {ok, request} or {ok: false, reason}.
  */
 export function checkRequest(body) {
@@ -54,7 +54,11 @@ export function checkRequest(body) {
   const days = Number(body.days ?? 3);
   if (!Number.isInteger(days) || days < 1 || days > POLICY.maxDays) return fail(`A chit lasts 1 to ${POLICY.maxDays} days.`);
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 120) : "";
-  return { ok: true, request: { amountUsd: Math.round(amountUsd * 100) / 100, formats: [...new Set(formats)], creator, days, note, viaAgency: body.viaAgency === true } };
+  // The thumbprint of the key the page holds: the chit is bound to it, so a copy of the
+  // chit is useless to anyone without that key.
+  const holder = body.holder ?? null;
+  if (holder !== null && (typeof holder !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(holder))) return fail("The holder key's thumbprint is not valid.");
+  return { ok: true, request: { amountUsd: Math.round(amountUsd * 100) / 100, formats: [...new Set(formats)], creator, days, note, viaAgency: body.viaAgency === true, holder } };
 }
 
 /**
@@ -78,6 +82,7 @@ export async function signChit(body, { kv, now = Math.floor(Date.now() / 1000), 
     nbf: now - 5,
     exp: now + r.days * 86400,
     ...(r.note ? { note: r.note } : {}),
+    ...(r.holder ? { cnf: { jkt: r.holder } } : {}),
   });
   const summary = summarize(chit);
   await kv.run([
@@ -103,6 +108,7 @@ export function summarize(chit) {
     uses: cap.uses,
     validUntil: new Date(claims.exp * 1000).toISOString(),
     note: claims.note ?? "",
+    holder: claims.cnf?.jkt ?? null,
   };
 }
 

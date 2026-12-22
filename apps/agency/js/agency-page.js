@@ -3,6 +3,7 @@
 
 import { SITES, LOCAL } from "../demo/sites.js";
 import { LenaDesk, el } from "../demo/lena-desk.js";
+import { HolderKey } from "../demo/holder-key.js";
 import { decode, verify, wellKnownKeyResolver } from "../lib/chit/index.js";
 
 const FORMAT_LABELS = { integration: "integrated mention", short: "short", dedicated: "dedicated video" };
@@ -16,6 +17,7 @@ export const TRICKS = [
   { id: "longer", kind: "Cheat", title: "Make it last 30 more days", what: "Set the copy to end a month after Fernwick's chit does.", expect: "Should stop at: chain" },
   { id: "uses", kind: "Cheat", title: "Turn one use into five", what: "Let the copy be used five times instead of once.", expect: "Should stop at: chain" },
   { id: "forge", kind: "Cheat", title: "Rewrite Fernwick's limit to $5,000", what: "Edit the number inside Fernwick's own link, without Fernwick's key. Offer $3,000.", expect: "Should stop at: signature" },
+  { id: "stolen", kind: "Cheat", title: "Use Fernwick's own chit, copied", what: "Send Fernwick's chit as it is. It is bound to the key on Fernwick's page, so Hopwell signs the proof with its own.", expect: "Should stop at: holder" },
   { id: "overlimit", kind: "Cheat", title: "Offer more than its own copy allows", what: "An honest $600 copy, then an offer of $850 with it.", expect: "Should stop at: capability" },
 ];
 
@@ -78,7 +80,10 @@ export class AgencyPage {
     document.querySelector("#empty").hidden = false;
     document.querySelector("#chain-view").hidden = true;
     document.querySelector("#tricks").dataset.ready = "false";
-    if (AgencyPage.engine) delete AgencyPage.engine.slyData.chit;
+    if (AgencyPage.engine) {
+      delete AgencyPage.engine.slyData.chit;
+      delete AgencyPage.engine.slyData.chit_proof;
+    }
   }
 
   // ---- Hopwell's assistant ------------------------------------------------------------
@@ -130,7 +135,7 @@ export class AgencyPage {
     const response = await fetch(new URL("../api/pass", import.meta.url), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chit: AgencyPage.chit, attempt: "custom", limits: args }),
+      body: JSON.stringify({ chit: AgencyPage.chit, attempt: "custom", limits: args, holder: (await HolderKey.claim()).jkt }),
     });
     const signed = await response.json().catch(() => ({ ok: false, reason: `Hopwell's server answered ${response.status}.` }));
     if (!signed.ok) return { ok: false, reason: signed.reason };
@@ -168,6 +173,8 @@ export class AgencyPage {
       audience: SITES.agency,
       request: { do: "sponsor.offer", args: { creator: cap.in?.creator?.[0], format: cap.in?.format?.[0], amountUsd: 1 } },
       resolveKey: wellKnownKeyResolver({ allowLocal: SITES === LOCAL }),
+      // Hopwell only passes the chit on; Lena's site checks the holder's proof.
+      checkHolderProof: false,
     });
     const lines = result.checks
       .filter((c) => c.id !== "capability")
@@ -223,7 +230,7 @@ export class AgencyPage {
       const response = await fetch(new URL("../api/pass", import.meta.url), {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chit: AgencyPage.chit, attempt: trick.id }),
+        body: JSON.stringify({ chit: AgencyPage.chit, attempt: trick.id, holder: (await HolderKey.claim()).jkt }),
       });
       const signed = await response.json().catch(() => ({ ok: false, reason: `Hopwell's server answered ${response.status}.` }));
       if (!signed.ok) {

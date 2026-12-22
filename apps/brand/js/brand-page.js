@@ -6,7 +6,8 @@
 // passes to Lena's network and nowhere else, and the agent reads only its limits.
 
 import { SITES } from "../demo/sites.js";
-import { LenaDesk, el } from "../demo/lena-desk.js";
+import { LenaDesk, el, offerRequest } from "../demo/lena-desk.js";
+import { HolderKey } from "../demo/holder-key.js";
 
 const FORMAT_LABELS = { integration: "integrated mention", short: "short", dedicated: "dedicated video" };
 
@@ -73,7 +74,7 @@ export class BrandPage {
       const response = await fetch(new URL("../api/chits", import.meta.url), {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(BrandPage.readForm(form)),
+        body: JSON.stringify({ ...BrandPage.readForm(form), holder: (await HolderKey.claim()).jkt }),
       });
       const body = await response.json().catch(() => ({ ok: false, reason: `Fernwick's server answered ${response.status}.` }));
       if (!body.ok) {
@@ -135,7 +136,10 @@ export class BrandPage {
     } catch {
       // Nothing kept.
     }
-    if (BrandPage.engine) delete BrandPage.engine.slyData.chit;
+    if (BrandPage.engine) {
+      delete BrandPage.engine.slyData.chit;
+      delete BrandPage.engine.slyData.chit_proof;
+    }
     const handoff = document.querySelector("#handoff");
     if (handoff) handoff.hidden = true;
   }

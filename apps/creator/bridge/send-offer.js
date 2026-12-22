@@ -7,6 +7,9 @@
 // server then checks everything again, counts the chit's one use, and saves the offer.
 //
 // The chit arrives as private context (sly_data "chit"), so the model never sees it.
+// Lena's desk takes only chits bound to a holder key: with each one comes a proof
+// (sly_data "chit_proof"), signed by that key for this exact offer, so a copied chit is
+// not enough.
 
 import { SponsorDesk, chitRequest } from "../script.js";
 import { verify } from "../lib/chit/verify.js";
@@ -28,7 +31,7 @@ export class SendOffer {
       availability: "bridge",
       callerOrigins: SendOffer.CALLERS,
       confirmsInWindow: true,
-      slyData: { reads: ["chit"] },
+      slyData: { reads: ["chit", "chit_proof"] },
       inputSchema: {
         type: "object",
         additionalProperties: false,
@@ -61,26 +64,27 @@ export class SendOffer {
       const reason = "No chit came with this offer. Lena's desk takes offers from other sites only with a chit signed by the brand.";
       return showWindow({ args, rules, caller, refused: { reason, checks: [] } });
     }
+    const proof = typeof context?.slyData?.chit_proof === "string" ? context.slyData.chit_proof : undefined;
     const verifyChit = deps.verifyChit ?? SendOffer.verifyChit;
-    const check = await verifyChit(chit, args);
+    const check = await verifyChit(chit, args, proof);
     if (!check.ok) {
       return showWindow({ args, rules, caller, refused: { reason: check.reason, failed: check.failed, checks: check.checks } });
     }
-    return showWindow({ args, rules, caller, chit, check, submit: deps.submit ?? SendOffer.submit });
+    return showWindow({ args, rules, caller, chit, proof, check, submit: deps.submit ?? SendOffer.submit });
   }
 
-  static verifyChit(chit, args) {
-    return verify(chit, { audience: SITES.creator, request: chitRequest(args), resolveKey });
+  static verifyChit(chit, args, proof) {
+    return verify(chit, { audience: SITES.creator, request: chitRequest(args), resolveKey, proof, requireHolder: true });
   }
 
   /** Ask the desk's server, which checks everything again before it saves anything. */
-  static async submit(chit, args) {
+  static async submit(chit, args, proof) {
     let response;
     try {
       response = await fetch(new URL("../api/offers", import.meta.url), {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chit, offer: { brand: args.brand, format: args.format, amountUsd: args.amountUsd } }),
+        body: JSON.stringify({ chit, proof, offer: { brand: args.brand, format: args.format, amountUsd: args.amountUsd } }),
       });
     } catch {
       return { ok: false, reason: "Lena's desk could not be reached. Nothing was sent." };
@@ -193,7 +197,7 @@ export class SendOffer {
       send.disabled = true;
       cancel.disabled = true;
       send.textContent = "Lena's server is checking…";
-      const outcome = await view.submit(view.chit, view.args);
+      const outcome = await view.submit(view.chit, view.args, view.proof);
       actions.remove();
       main.querySelector(".cp-checks")?.replaceWith(SendOffer.checkList(outcome.checks ?? []));
       main.querySelector("h1").textContent = outcome.ok ? "Offer sent" : "This offer was refused";

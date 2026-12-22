@@ -8,6 +8,7 @@ import { decodeLink, splitLinks, normalizeOrigin, ChitFormatError, VERSION, MAX_
 import { importPublicKey, verifyBytes, keyId, ALGORITHMS } from "./keys.js";
 import { covers, match, normalizeCapability, widening } from "./capabilities.js";
 import { sha256Base64url, utf8 } from "./encoding.js";
+import { checkProof, isThumbprint } from "./holder.js";
 
 export const CLOCK_SKEW_SECONDS = 60;
 
@@ -18,10 +19,14 @@ const CHECK_LABELS = {
   audience: "audience",
   time: "time",
   capability: "capability",
+  holder: "holder",
 };
 
+/** The checks, in the order verify() runs them. */
+export const CHECKS = Object.freeze(Object.keys(CHECK_LABELS));
+
 function validateClaims(claims) {
-  const allowed = new Set(["v", "id", "iss", "aud", "can", "nbf", "exp", "note", "prf"]);
+  const allowed = new Set(["v", "id", "iss", "aud", "can", "nbf", "exp", "note", "prf", "cnf"]);
   for (const key of Object.keys(claims)) if (!allowed.has(key)) throw new ChitFormatError(`unknown claim "${key}"`);
   if (claims.v !== VERSION) throw new ChitFormatError("wrong version");
   if (typeof claims.id !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(claims.id)) throw new ChitFormatError("bad id");
@@ -33,6 +38,9 @@ function validateClaims(claims) {
   if (!Number.isInteger(claims.nbf) || !Number.isInteger(claims.exp) || claims.exp <= claims.nbf) throw new ChitFormatError("bad validity window");
   if (claims.note !== undefined && (typeof claims.note !== "string" || claims.note.length > 280)) throw new ChitFormatError("bad note");
   if (claims.prf !== undefined && typeof claims.prf !== "string") throw new ChitFormatError("bad prf");
+  if (claims.cnf !== undefined && (typeof claims.cnf !== "object" || claims.cnf === null || Object.keys(claims.cnf).length !== 1 || !isThumbprint(claims.cnf.jkt))) {
+    throw new ChitFormatError("bad holder binding (cnf)");
+  }
 }
 
 function audienceIncludes(aud, origin) {
@@ -52,9 +60,16 @@ function audienceWithin(child, parent) {
  * :param request: {do, args}: the action and its arguments.
  * :param resolveKey: async ({iss, kid, alg}) => public JWK, or null when unknown.
  * :param now: Seconds since 1970; defaults to the current time.
- * :return: {ok, reason, checks, chit, cap}.
+ * :param proof: The holder's proof for this request, from prove(). Needed when the chit
+ *   is bound to a holder key (cnf).
+ * :param requireHolder: Refuse a chit that is not bound to a holder key, so a copied
+ *   chit is never enough on this site.
+ * :param checkHolderProof: Set false on a site that only passes the chit on, and in
+ *   inspect(): the holder check then describes the binding without asking for a proof.
+ * :return: {ok, reason, checks, chit, cap}; with a proof, also proofId (its jti), so a
+ *   site can refuse the same proof twice.
  */
-export async function verify(token, { audience, request, resolveKey, now } = {}) {
+export async function verify(token, { audience, request, resolveKey, now, proof, requireHolder = false, checkHolderProof = true } = {}) {
   const checks = [];
   const fail = (id, reason, extra = {}) => {
     checks.push({ id, label: CHECK_LABELS[id], ok: false, detail: reason });
@@ -111,6 +126,7 @@ export async function verify(token, { audience, request, resolveKey, now } = {})
     if (!audienceIncludes(parent.aud, child.iss)) return fail("chain", `${child.iss} was not allowed to pass this chit on`);
     if (!audienceWithin(child.aud, parent.aud)) return fail("chain", `${step} adds sites the link before did not allow`);
     if (child.nbf < parent.nbf || child.exp > parent.exp) return fail("chain", `${step} is valid for longer than the link before`);
+    if (parent.cnf && !child.cnf) return fail("chain", `${step} drops the holder key the link before bound it to`);
     for (const cap of child.can) {
       if (!parent.can.some((parentCap) => covers(parentCap, cap))) {
         const same = parent.can.find((parentCap) => parentCap.do === cap.do);
@@ -134,6 +150,7 @@ export async function verify(token, { audience, request, resolveKey, now } = {})
     nbf: leaf.nbf,
     exp: leaf.exp,
     note: root.note,
+    holder: leaf.cnf?.jkt ?? null,
   };
 
   // 4. Audience: this site is one the chit names.
@@ -150,7 +167,21 @@ export async function verify(token, { audience, request, resolveKey, now } = {})
   if (!found.ok) return fail("capability", found.reason, { chit });
   pass("capability", `"${request.do}" within its limits`);
 
-  return { ok: true, reason: "allowed", checks, chit, cap: found.cap };
+  // 7. Holder: a bound chit comes with a proof from its holder's key, for this request.
+  let proofId;
+  if (!chit.holder) {
+    if (requireHolder) return fail("holder", "this site takes only chits bound to a holder key, so a copied chit is not enough", { chit });
+    pass("holder", "not bound to a key: whoever has a copy can present it");
+  } else if (!checkHolderProof) {
+    pass("holder", `bound to key ${chit.holder.slice(0, 8)}…: each request needs a proof signed by it`);
+  } else {
+    const proved = await checkProof(proof, { jkt: chit.holder, chit: token, audience: origin, request, now: time });
+    if (!proved.ok) return fail("holder", proved.reason, { chit });
+    proofId = proved.jti;
+    pass("holder", `proof signed by key ${chit.holder.slice(0, 8)}…, for this request`);
+  }
+
+  return { ok: true, reason: "allowed", checks, chit, cap: found.cap, ...(proofId ? { proofId } : {}) };
 }
 
 /** "2026-12-24 21:16 UTC": short and readable in a check line. */
@@ -159,7 +190,8 @@ function utc(seconds) {
 }
 
 /**
- * Explain a chit: every link in readable form, and the six checks. With no audience or
+ * Explain a chit: every link in readable form, and the seven checks. A bound chit's
+ * holder check describes the binding; only a request with its proof can pass it. With no audience or
  * request, it checks against what the chit itself names: its first named site, and its
  * first capability at its own limits. Use verify() to decide whether to act.
  *
@@ -185,7 +217,7 @@ export async function inspect(token, { audience, request, resolveKey, now } = {}
   const atLimits = { do: cap.do, args: {} };
   for (const [name, limit] of Object.entries(cap.max ?? {})) atLimits.args[name] = limit;
   for (const [name, values] of Object.entries(cap.in ?? {})) atLimits.args[name] = values[0];
-  const result = await verify(token, { audience: site, request: request ?? atLimits, resolveKey, now });
+  const result = await verify(token, { audience: site, request: request ?? atLimits, resolveKey, now, checkHolderProof: false });
   return {
     ...result,
     links: links.map((link) => ({
@@ -197,6 +229,7 @@ export async function inspect(token, { audience, request, resolveKey, now } = {}
       nbf: link.claims.nbf,
       exp: link.claims.exp,
       ...(link.claims.note ? { note: link.claims.note } : {}),
+      ...(link.claims.cnf ? { holder: link.claims.cnf.jkt } : {}),
     })),
     assumed: { audience: audience === undefined, request: request === undefined },
   };

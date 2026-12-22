@@ -2,7 +2,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryKv, UpstashKv, kvFromEnv } from "../demo/kv.js";
 import { POLICY, brandKey, checkRequest, keySet, recentChits, resetKeyCache, signChit, summarize } from "../server/brand.js";
-import { verify, staticKeyResolver } from "../lib/chit/index.js";
+import { verify, staticKeyResolver, generateSigningKey, holderClaim, prove } from "../lib/chit/index.js";
 import { LIVE } from "../demo/sites.js";
 
 const ASK = { amountUsd: 800, formats: ["integration"], days: 3, note: "Spring launch" };
@@ -36,6 +36,20 @@ test("a signed chit is for Lena's desk only, within the visitor's limit, and Len
   const log = await recentChits(kv);
   assert.equal(log.length, 1);
   assert.ok(!JSON.stringify(log).includes(body.chit.split(".")[2]), "the log keeps no token");
+});
+
+test("a chit is bound to the key the page holds, and only a proof from that key is taken", async () => {
+  const kv = new MemoryKv();
+  const page = await generateSigningKey();
+  const { jkt } = await holderClaim(page.publicJwk);
+  const { body } = await signChit({ ...ASK, holder: jkt }, { kv, sites: LIVE });
+  assert.equal(body.summary.holder, jkt);
+  const resolveKey = staticKeyResolver({ [LIVE.brand]: await keySet(kv) });
+  const request = { do: "sponsor.offer", args: { creator: "lenatechreviews", format: "integration", amountUsd: 720 } };
+  const check = async (key) => verify(body.chit, { audience: LIVE.creator, resolveKey, request, requireHolder: true, proof: await prove(body.chit, { key, audience: LIVE.creator, request }) });
+  assert.equal((await check(page)).ok, true);
+  assert.equal((await check(await generateSigningKey())).failed, "holder");
+  assert.equal((await signChit({ ...ASK, holder: "not-a-thumbprint" }, { kv, sites: LIVE })).status, 400);
 });
 
 test("the agency is in the audience only when the visitor allows it", async () => {

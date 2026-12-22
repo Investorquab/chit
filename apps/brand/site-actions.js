@@ -3,10 +3,12 @@
 // this read gives the agent only its limits, so it can stay within them.
 
 import { BrandPage } from "./js/brand-page.js";
+import { LenaDesk } from "./demo/lena-desk.js";
 
 class SiteActions {
   static registerActions(actions) {
     actions.register(SiteActions.readChitAction());
+    actions.register(LenaDesk.proveAction(() => BrandPage.engine));
   }
 
   static readChitAction() {

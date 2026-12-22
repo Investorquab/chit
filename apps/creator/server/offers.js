@@ -5,7 +5,9 @@
 // page's code can be changed by whoever runs it: only this server's answer counts.
 //
 // Order: the offer's own rules, then the chit (signature, chain, audience, time,
-// limits), then one use of the chit, then the creator's private minimum. An offer below
+// limits, and the holder's proof for this offer), then one use of the chit, then the
+// creator's private minimum. Only chits bound to a holder key are taken, so a copied
+// chit is not enough. An offer below
 // that minimum is refused without saying the number, and spends the use, so the number
 // cannot be found by retrying one chit.
 
@@ -36,7 +38,7 @@ function refuse(status, reason, extra = {}) {
 /**
  * Check one offer and save it when everything passes.
  *
- * :param body: The parsed request body: {chit, offer: {brand, format, amountUsd}}.
+ * :param body: The parsed request body: {chit, proof, offer: {brand, format, amountUsd}}.
  * :param origin: This desk's own origin, which the chit must name.
  * :param resolveKey: Finds the public key of each signer.
  * :param store: Offers and use counts, or null when storage is not set up.
@@ -47,6 +49,7 @@ export async function handleOffer(body, { origin, resolveKey, store, floors = {}
   if (!store) return refuse(503, "This desk's storage is not set up, so it takes no offers yet.");
   if (!body || typeof body !== "object") return refuse(400, "Send a JSON body with chit and offer.");
   const { chit, offer } = body;
+  const proof = typeof body.proof === "string" ? body.proof : undefined;
   if (typeof chit !== "string" || chit.length === 0) {
     const reason = "No chit. Offers from other sites need a chit signed by the brand.";
     await logRefusal(store, { failed: "chit", reason, args: offer ?? {} });
@@ -59,7 +62,7 @@ export async function handleOffer(body, { origin, resolveKey, store, floors = {}
   const rules = desk.checkOffer(args);
   if (!rules.ok) return refuse(400, rules.reason);
 
-  const guard = createGuard({ origin, resolveKey, ledger: store.ledger, now });
+  const guard = createGuard({ origin, resolveKey, ledger: store.ledger, now, requireHolder: true });
   const outcome = await guard.run(chit, chitRequest(args), async (verification) => {
     const floor = floors[args.format];
     if (typeof floor === "number" && args.amountUsd < floor) {
@@ -80,7 +83,7 @@ export async function handleOffer(body, { origin, resolveKey, store, floors = {}
       status: "waiting for Lena",
     });
     return { ok: true, offer: saved };
-  });
+  }, { proof });
 
   const trace = { checks: outcome.checks ?? [] };
   if (!outcome.ok || !outcome.result.ok) {

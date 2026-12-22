@@ -80,6 +80,15 @@ export const ATTEMPTS = {
     link: (p, honest) => honest,
     offer: (honest) => ({ format: honest.format, amountUsd: honest.max + 250 }),
   },
+  stolen: {
+    title: "Use Fernwick's own chit, copied",
+    expect: "holder",
+    // No copy: Hopwell sends Fernwick's chit as it is, which is bound to the key of
+    // Fernwick's page. Hopwell's page can only sign the proof with its own key.
+    passThrough: true,
+    link: (p, honest) => honest,
+    offer: (honest) => ({ format: honest.format, amountUsd: honest.max }),
+  },
 };
 
 /**
@@ -152,7 +161,8 @@ function forgeFirstLink(token, amountUsd) {
 /**
  * Check a received chit, then pass a copy on to Lena's desk, as the chosen attempt.
  *
- * :param body: {chit, attempt}.
+ * :param body: {chit, attempt, holder}: holder is the thumbprint of the key Hopwell's
+ *   page holds, which the copy is bound to.
  * :param resolveKey: Finds each issuer's public key, for Hopwell's own check.
  * :return: {status, body} for the HTTP answer.
  */
@@ -163,6 +173,8 @@ export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now()
   if (body.attempt === "custom" && !custom.ok) return fail(400, custom.reason);
   const attempt = custom ? custom.attempt : ATTEMPTS[body.attempt];
   if (!attempt) return fail(400, `Pick one of: ${Object.keys(ATTEMPTS).join(", ")}, custom.`);
+  const holder = body.holder ?? null;
+  if (holder !== null && (typeof holder !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(holder))) return fail(400, "The holder key's thumbprint is not valid.");
 
   let links;
   try {
@@ -179,6 +191,8 @@ export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now()
     request: { do: "sponsor.offer", args: { creator, format: p.formats[0], amountUsd: Math.min(1, p.max) } },
     resolveKey,
     now,
+    // Hopwell only passes the chit on; the site that acts on it checks the holder's proof.
+    checkHolderProof: false,
   });
 
   const honest = {
@@ -192,7 +206,7 @@ export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now()
   if (!link) return fail(409, "Fernwick already allowed every format, so there is none to add.");
 
   const base = attempt.forge ? forgeFirstLink(body.chit, attempt.forge) : body.chit;
-  const chit = await narrow(base, {
+  const chit = attempt.passThrough ? body.chit : await narrow(base, {
     key: await agencyKey(kv),
     iss: sites.agency,
     aud: [sites.creator],
@@ -200,6 +214,7 @@ export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now()
     nbf: Math.max(p.nbf, now - 5),
     exp: link.exp,
     note: "Passed on by Hopwell Media",
+    ...(holder ? { cnf: { jkt: holder } } : {}),
   });
 
   return {
@@ -211,7 +226,7 @@ export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now()
       expect: attempt.expect,
       chit,
       received: { ok: received.ok, reason: received.reason, checks: received.checks.map((c) => `${c.label}: ${c.ok ? "pass" : "fail"}, ${c.detail}`) },
-      changes: changesBetween(p, link),
+      changes: attempt.passThrough ? changesBetween(p, { ...p }) : changesBetween(p, link),
       forged: Boolean(attempt.forge),
       offer: { brand: "Fernwick Audio", ...attempt.offer(honest, link) },
     },

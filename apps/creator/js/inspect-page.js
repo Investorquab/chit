@@ -1,15 +1,15 @@
-// The chit inspector: decode a pasted chit and run the six checks in this browser.
+// The chit inspector: decode a pasted chit and run the seven checks in this browser.
 // A chit can arrive in the link's #fragment (never sent to a server); the page then
 // removes it from the address bar.
 
-import { inspect } from "../lib/chit/verify.js";
+import { inspect, CHECKS } from "../lib/chit/verify.js";
 import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
 import { SITES, LOCAL } from "../demo/sites.js";
 
 const resolveKey = wellKnownKeyResolver({ allowLocal: SITES === LOCAL });
 
 export class InspectPage {
-  static CHECKS = ["format", "signature", "chain", "audience", "time", "capability"];
+  static CHECKS = CHECKS;
 
   static mount() {
     for (const link of document.querySelectorAll("[data-site]")) link.href = `${SITES[link.dataset.site]}/`;

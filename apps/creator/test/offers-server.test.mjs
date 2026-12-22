@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateSigningKey, keySetDocument, issue, narrow, decode, staticKeyResolver } from "../lib/chit/index.js";
+import { generateSigningKey, keySetDocument, issue, narrow, decode, staticKeyResolver, prove, holderClaim } from "../lib/chit/index.js";
+import { chitRequest } from "../script.js";
 import { handleOffer, floorsFromEnv, parseBody } from "../server/offers.js";
 import { MemoryStore, UpstashStore, storeFromEnv } from "../server/store.js";
 
@@ -14,11 +15,18 @@ const OFFER = { brand: "Fernwick Audio", format: "integration", amountUsd: 720 }
 async function setup() {
   const brandKey = await generateSigningKey();
   const agencyKey = await generateSigningKey({ alg: "EdDSA" });
+  const holder = await generateSigningKey();
+  const cnf = await holderClaim(holder.publicJwk);
   const resolveKey = staticKeyResolver({ [BRAND]: keySetDocument([brandKey]), [AGENCY]: keySetDocument([agencyKey]) });
-  const chit = await issue({ key: brandKey, iss: BRAND, aud: [AGENCY, DESK], can: [CAP], nbf: NOW - 5, exp: NOW + 3600, note: "Spring launch" });
+  const chit = await issue({ key: brandKey, iss: BRAND, aud: [AGENCY, DESK], can: [CAP], nbf: NOW - 5, exp: NOW + 3600, note: "Spring launch", cnf });
   const store = new MemoryStore();
-  const send = (body, floors = {}) => handleOffer(body, { origin: DESK, resolveKey, store, floors });
-  return { brandKey, agencyKey, chit, store, send };
+  // The page that holds the chit's key signs a proof for each offer, unless a test sends its own.
+  const proofFor = (chit, offer, key = holder) => prove(chit, { key, audience: DESK, request: chitRequest(offer) });
+  const send = async (body, floors = {}) => {
+    const withProof = body?.chit && body.offer && !("proof" in body) ? { ...body, proof: await proofFor(body.chit, body.offer).catch(() => undefined) } : body;
+    return handleOffer(withProof, { origin: DESK, resolveKey, store, floors });
+  };
+  return { brandKey, agencyKey, holder, cnf, chit, store, send, proofFor };
 }
 
 test("an offer within the chit is saved, with the brand that signed it", async () => {
@@ -28,7 +36,7 @@ test("an offer within the chit is saved, with the brand that signed it", async (
   assert.equal(body.offer.offerId, "SD-0001");
   assert.equal(body.offer.signedBy, BRAND);
   assert.equal(body.offer.note, "Spring launch");
-  assert.deepEqual(body.checks.map((c) => c.id), ["format", "signature", "chain", "audience", "time", "capability", "uses", "saved"]);
+  assert.deepEqual(body.checks.map((c) => c.id), ["format", "signature", "chain", "audience", "time", "capability", "holder", "uses", "saved"]);
   assert.equal((await store.listOffers("lenatechreviews")).length, 1);
 });
 
@@ -62,21 +70,21 @@ test("below the private minimum: refused without the number, and the use is spen
 });
 
 test("another issuer cannot spend a chit's uses by signing a chit with the same id", async () => {
-  const { chit, send, store } = await setup();
+  const { chit, send, store, cnf, proofFor } = await setup();
   const other = await generateSigningKey();
   const OTHER = "https://other-brand.example";
   const id = decode(chit)[0].claims.id;
-  const copy = await issue({ key: other, iss: OTHER, aud: [DESK], can: [CAP], id, nbf: NOW - 5, exp: NOW + 3600 });
+  const copy = await issue({ key: other, iss: OTHER, aud: [DESK], can: [CAP], id, nbf: NOW - 5, exp: NOW + 3600, cnf });
   const resolveKey = staticKeyResolver({ [OTHER]: keySetDocument([other]) });
-  const first = await handleOffer({ chit: copy, offer: OFFER }, { origin: DESK, resolveKey, store });
+  const first = await handleOffer({ chit: copy, offer: OFFER, proof: await proofFor(copy, OFFER) }, { origin: DESK, resolveKey, store });
   assert.equal(first.status, 201, first.body.reason);
   const real = await send({ chit, offer: OFFER });
   assert.equal(real.status, 201, real.body.reason);
 });
 
 test("a narrowed chit from the agency works within the narrower limit only", async () => {
-  const { chit, agencyKey, send } = await setup();
-  const passed = await narrow(chit, { key: agencyKey, iss: AGENCY, aud: [DESK], can: [{ ...CAP, max: { amountUsd: 750 } }] });
+  const { chit, agencyKey, send, cnf } = await setup();
+  const passed = await narrow(chit, { key: agencyKey, iss: AGENCY, aud: [DESK], can: [{ ...CAP, max: { amountUsd: 750 } }], cnf });
   const over = await send({ chit: passed, offer: { ...OFFER, amountUsd: 780 } });
   assert.equal(over.status, 403);
   assert.match(over.body.reason, /780 is more than the 750/);
@@ -86,11 +94,34 @@ test("a narrowed chit from the agency works within the narrower limit only", asy
 });
 
 test("the agency cannot widen the brand's limit", async () => {
-  const { chit, agencyKey, send } = await setup();
-  const wider = await narrow(chit, { key: agencyKey, iss: AGENCY, aud: [DESK], can: [{ ...CAP, max: { amountUsd: 2000 } }] });
+  const { chit, agencyKey, send, cnf } = await setup();
+  const wider = await narrow(chit, { key: agencyKey, iss: AGENCY, aud: [DESK], can: [{ ...CAP, max: { amountUsd: 2000 } }], cnf });
   const { status, body } = await send({ chit: wider, offer: { ...OFFER, amountUsd: 2000 } });
   assert.equal(status, 403);
   assert.equal(body.failed, "chain");
+});
+
+test("a copied chit is refused at holder: no proof, a thief's proof, or a proof sent twice", async () => {
+  const { chit, send, proofFor, store } = await setup();
+  const none = await send({ chit, offer: OFFER, proof: undefined });
+  assert.equal(none.status, 403);
+  assert.equal(none.body.failed, "holder");
+  const thief = await send({ chit, offer: OFFER, proof: await proofFor(chit, OFFER, await generateSigningKey()) });
+  assert.equal(thief.body.failed, "holder");
+  assert.match(thief.body.reason, /not signed by the key this chit is bound to/);
+  const proof = await proofFor(chit, { ...OFFER, amountUsd: 600 });
+  const changed = await send({ chit, offer: OFFER, proof });
+  assert.match(changed.body.reason, /different request/);
+  assert.equal((await store.listOffers("lenatechreviews")).length, 0);
+});
+
+test("a chit not bound to a holder key is refused", async () => {
+  const { brandKey, send } = await setup();
+  const loose = await issue({ key: brandKey, iss: BRAND, aud: [DESK], can: [CAP], nbf: NOW - 5, exp: NOW + 3600 });
+  const { status, body } = await send({ chit: loose, offer: OFFER });
+  assert.equal(status, 403);
+  assert.equal(body.failed, "holder");
+  assert.match(body.reason, /only chits bound to a holder key/);
 });
 
 test("a chit for another creator is refused", async () => {

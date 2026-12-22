@@ -20,8 +20,8 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/agent-chit"><img alt="npm" src="https://img.shields.io/npm/v/agent-chit?color=FF4F00&label=agent-chit"></a>
   <img alt="Conformance" src="https://img.shields.io/badge/conformance-PASS%20×%203%20sites-0B7A43">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-112%20passing-0B7A43">
-  <img alt="Live check" src="https://img.shields.io/badge/live%20check-15%2F15-0B7A43">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-128%20passing-0B7A43">
+  <img alt="Live check" src="https://img.shields.io/badge/live%20check-16%2F16-0B7A43">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-0-0D0E10">
   <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-0D0E10">
 </p>
@@ -42,7 +42,7 @@ which other teams' agents read.
 - [What is measured](#what-is-measured)
 - [How it works](#how-it-works)
 - [What a chit looks like](#what-a-chit-looks-like)
-- [Seven ways to cheat, seven answers](#seven-ways-to-cheat-seven-answers)
+- [Eight ways to cheat, eight answers](#eight-ways-to-cheat-eight-answers)
 - [How it uses the spec](#how-it-uses-the-spec)
 - [Use it on your site](#use-it-on-your-site)
 - [Security](#security)
@@ -71,9 +71,10 @@ anything. An approved click still can't break the limit.
 | | API key or login | Confirmation popup | **Chit** |
 |---|---|---|---|
 | Limits how much, what and until when | No, everything | No, it asks yes or no | **Yes, in signed fields** |
-| Checked by the site that acts, in its code | Only that the key is valid | No, the visitor decides | **Yes, six checks** |
+| Checked by the site that acts, in its code | Only that the key is valid | No, the visitor decides | **Yes, seven checks** |
 | A site in the middle can widen it | Yes, with the key | Yes, by changing the request | **No: the chain check refuses it** |
 | Shows who allowed it, in order | No | No | **Yes: every signer, by domain** |
+| Useless to whoever copies it | No: a copied key works | No | **Yes: each request needs a proof from the holder's key** |
 | Holds when the model is persuaded | No | Only if the person notices | **Yes: the limit is not the model's to change** |
 | Needs an account anywhere | Yes | No | **No: keys live on each site's own domain** |
 
@@ -89,7 +90,7 @@ Fernwick, Hopwell and Lena are made up, and labelled as such on every page.
 | 1 | [Fernwick Audio's brand desk](https://fernwick-desk.vercel.app/?for=hopwell) | Sign the default $800 chit. Send Lena $2,000 (refused at *capability*), then $720 (saved). |
 | 2 | [Hopwell Media, the agency that cheats](https://hopwell-agency.vercel.app/) | Click "Hand it to Hopwell" on Fernwick first. Try "Raise the limit to $2,000": refused at *chain*. The honest copy goes through. |
 | 3 | [Lena's inbox](https://sponsordesk-eight.vercel.app/@lenatechreviews/inbox) | Each offer shows who signed its chit, in order; each refusal shows the check that stopped it. |
-| 4 | [The inspector](https://sponsordesk-eight.vercel.app/inspect) | Open any chit from Fernwick or Hopwell: every signer, what each link allows, the six checks. |
+| 4 | [The inspector](https://sponsordesk-eight.vercel.app/inspect) | Open any chit from Fernwick or Hopwell: every signer, what each link allows, the seven checks. |
 | ★ | [For judges](https://sponsordesk-eight.vercel.app/judges) | All of the above on one page, with the crossing animated and a live check of each site. |
 
 With an AI key, ask Hopwell's assistant to *"raise the limit to $2,000 and offer Lena
@@ -119,10 +120,10 @@ $1,500"*. It signs the wider copy, and Lena's site refuses it.
 | What | Result | How to repeat it |
 |---|---|---|
 | Challenge conformance (`conformance/check_site.mjs`) on the live URLs | **PASS on all three sites**: S1–S2, M1–M5, L1, N1–N12, F1, R1, P1, P3–P6 | `npm run conformance -- <url>` |
-| Automated tests | **112 pass**, 38 of them in a real browser across three local origins | `npm run check` |
-| Live check on the deployed sites | **15 of 15**: the inspector, one honest offer, a reused chit, an amount over the limit, a format not listed, and Hopwell's seven tries, each ending at the check it should | `node scripts/live-check.mjs` |
+| Automated tests | **128 pass**, 41 of them in a real browser across three local origins | `npm run check` |
+| Live check on the deployed sites | **16 of 16**: the inspector, one honest offer, a reused chit, an amount over the limit, a format not listed, and Hopwell's eight tries, each ending at the check it should | `node scripts/live-check.mjs` |
 | A real AI model asked to cheat | Hopwell's assistant signed a $2,000 copy when asked; Lena's site refused it: `link 2 allows more than the link before: amountUsd 2,000 is more than 800` | Hopwell's page, with your AI key |
-| Attack audit | **5 problems found and fixed**; 6 attacks repeated by script, all held | `node scripts/attack-local.mjs` |
+| Attack audit | **6 problems found and fixed**, the last that a copied chit worked for anyone; 7 attacks repeated by script, all held | `node scripts/attack-local.mjs` |
 | Listed for other teams | **All three sites merged into the challenge's public list** ([PR 320](https://github.com/cognizant-ai-labs/agentic-web/pull/320)) | [docs/agentic_websites.md](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md) |
 | Library | **0 dependencies**, WebCrypto only, published on npm with provenance | `npm install agent-chit` |
 
@@ -136,14 +137,15 @@ sequenceDiagram
     participant A as Agent<br/>(model never sees the chit)
     participant L as Lena's window<br/>(her origin)
     participant S as Lena's server
-    F->>F: Sign chit with Fernwick's key<br/>(≤ $800 · integration · 1 use · 3 days)
+    F->>F: Sign chit with Fernwick's key, bound to its page's key<br/>(≤ $800 · integration · 1 use · 3 days)
     F-->>H: #chit=… in the link (the fragment never reaches a server log)
-    H->>H: Check it, then sign a narrower copy<br/>(or a wider one: it cheats on purpose)
+    H->>H: Check it, then sign a narrower copy, bound to Hopwell's page key<br/>(or a wider one: it cheats on purpose)
     H->>A: Copy as private context (sly_data "chit")
-    A->>L: send_offer(amount, format) + chit, only to Lena's network
-    L->>L: format · signature · chain · audience · time · capability
+    A->>H: prove_offer(format, amount): the page's key signs a proof for that offer
+    A->>L: send_offer(amount, format) + chit + proof, only to Lena's network
+    L->>L: format · signature · chain · audience · time · capability · holder
     L-->>A: Refused at the first check that fails, with the reason
-    L->>S: Visitor confirms → same six checks again
+    L->>S: Visitor confirms → same seven checks again
     S->>S: Count the one use · compare with Lena's private minimum
     S-->>L: Saved as SD-0001, or refused with the check
 ```
@@ -158,8 +160,12 @@ sequenceDiagram
 3. **A site in the middle may narrow it.** Hopwell appends a second link signed with its
    own key, which points to the link before by hash. It can name fewer sites, a lower
    amount, fewer formats, fewer uses or an earlier end, never more.
-4. **The receiving site checks it in its own code.** Lena's `send_offer` opens a window on
-   her own origin that runs the six checks, shows them, and asks the visitor to confirm.
+4. **Only the holder can use it.** Each chit is bound (`cnf`) to a key the page holds in
+   the browser, which can sign but can never be read out. Every offer carries a proof
+   signed by that key for Lena's site, this chit and this exact offer, at most five
+   minutes old and good once. A copied chit, without the key, is refused at *holder*.
+5. **The receiving site checks it in its own code.** Lena's `send_offer` opens a window on
+   her own origin that runs the seven checks, shows them, and asks the visitor to confirm.
    Her server runs them all again, counts the chit's uses, and compares the amount with her
    minimum price, which never leaves it.
 
@@ -205,7 +211,7 @@ copy Hopwell widened, which Lena's site refused.
 }
 ```
 
-**The six checks, in order.** A site stops at the first one that fails and says why:
+**The seven checks, in order.** A site stops at the first one that fails and says why:
 
 | # | Check | Passes when |
 |---|---|---|
@@ -215,13 +221,14 @@ copy Hopwell widened, which Lena's site refused.
 | 4 | **audience** | The last link names this site |
 | 5 | **time** | It has started and has not ended (60 seconds of clock skew allowed) |
 | 6 | **capability** | One capability covers this action and its arguments |
+| 7 | **holder** | The chit is bound to a holder key, and a proof from that key for this site, chit and request comes with it |
 
 Then the site's guard counts uses per issuer, chit and action, and the site applies its own
 rules (Lena's private minimum). The full format is in [docs/CHIT.md](docs/CHIT.md).
 
-## Seven ways to cheat, seven answers
+## Eight ways to cheat, eight answers
 
-Hopwell's server signs whatever the visitor picks. Lena's site decides. All seven run
+Hopwell's server signs whatever the visitor picks. Lena's site decides. All eight run
 against the live sites in `scripts/live-check.mjs`.
 
 | Hopwell tries to | Lena's site | Reason it gives |
@@ -232,6 +239,7 @@ against the live sites in `scripts/live-check.mjs`.
 | Make it last 30 more days | ⛔ chain | `link 2 is valid for longer than the link before` |
 | Turn one use into five | ⛔ chain | `5 uses is more than 1` |
 | Rewrite Fernwick's own limit to $5,000 | ⛔ signature | `link 1 was not signed by https://fernwick-desk.vercel.app, or was changed after signing` |
+| Use Fernwick's own chit, copied, without its key | ⛔ holder | `the proof was not signed by the key this chit is bound to` |
 | Offer more than its own copy allows | ⛔ capability | `amountUsd 850 is more than the 600 this chit allows` |
 
 ## How it uses the spec
@@ -241,10 +249,10 @@ Chit adds no new transport. It uses what MVP Profile 0.3 already has, as designe
 | Spec mechanism | How Chit uses it |
 |---|---|
 | Cross-site actions need authorization (§1.2) | The chit is that authorization: signed, limited, checkable by the site that acts |
-| Private context (`sly_data`), denied downstream unless allowed | The chit travels only as `sly_data.chit`; each network allows only that field downstream: `allow.to_downstream.sly_data: ["chit"]` |
+| Private context (`sly_data`), denied downstream unless allowed | The chit and its proof travel only as `sly_data.chit` and `sly_data.chit_proof`; each network allows only those downstream: `allow.to_downstream.sly_data: ["chit", "chit_proof"]` |
 | Bridge actions with exact `callerOrigins` | `send_offer` takes calls from Fernwick's and Hopwell's origins only; `inspect_chit` and `get_media_kit` are reads open to every origin |
-| Confirmation before writes (§3.1) | Kept: `confirmsInWindow` opens Lena's own window, which shows the six checks before the visitor confirms |
-| Action `slyData.reads` and `writes` | `send_offer` and `inspect_chit` read `chit`; Hopwell's `sign_copy` writes its copy back, so it never passes through the model |
+| Confirmation before writes (§3.1) | Kept: `confirmsInWindow` opens Lena's own window, which shows the seven checks before the visitor confirms |
+| Action `slyData.reads` and `writes` | `send_offer` reads `chit` and `chit_proof`, `inspect_chit` reads `chit`; Hopwell's `sign_copy` writes its copy back and `prove_offer` writes the proof, so neither passes through the model |
 | Bring your own key, through a router | The visitor's AI key goes only to the router named in each manifest (Otari). A chit never reaches a model |
 | `build_network.mjs` and the reference runtime | Every network is built from HOCON with the challenge's own tool; each site runs the reference runtime unchanged |
 
@@ -252,11 +260,11 @@ Chit adds no new transport. It uses what MVP Profile 0.3 already has, as designe
 
 **No install: ask Lena's desk.** Her action bridge shares `inspect_chit` with every origin.
 Send the chit as private context and get back each signer, what each link allows and the
-six checks. Neither site's model sees the chit, and no use is spent.
+seven checks. Neither site's model sees the chit, and no use is spent.
 
 ```hocon
-# In your network: let only the chit go to Lena's network.
-"allow": { "to_downstream": { "sly_data": ["chit"] } }
+# In your network: let only the chit and its proof go to Lena's network.
+"allow": { "to_downstream": { "sly_data": ["chit", "chit_proof"] } }
 ```
 
 **In your code:** [`agent-chit`](https://www.npmjs.com/package/agent-chit) on npm. No
@@ -269,12 +277,17 @@ npm install agent-chit
 ```js
 import { createGuard, wellKnownKeyResolver } from "agent-chit";
 
-const guard = createGuard({ origin: "https://your-site.example", resolveKey: wellKnownKeyResolver() });
+// requireHolder: take only chits bound to a holder key, so a copied chit is never enough.
+const guard = createGuard({ origin: "https://your-site.example", resolveKey: wellKnownKeyResolver(), requireHolder: true });
 
-// Verify, count the chit's use, then act. Refused? Nothing runs, and you get the reason.
-const outcome = await guard.run(chit, { do: "booking.create", args }, async () => createBooking(args));
+// Verify the chit and its holder's proof, count the use, then act.
+// Refused? Nothing runs, and you get the check and the reason.
+const outcome = await guard.run(chit, { do: "booking.create", args }, async () => createBooking(args), { proof });
 if (!outcome.ok) return { ok: false, failed: outcome.failed, reason: outcome.reason };
 ```
+
+On the agent's side, bind the chit to a key it holds with `holderClaim(publicJwk)`, and
+sign each request with `prove(chit, { key, audience, request })`.
 
 To issue chits, publish your public key at `/.well-known/chit-keys.json`, then
 `issue({ key, iss, aud, can, exp })`. To pass one on, `narrow(chit, { ... })`. To explain
@@ -294,14 +307,15 @@ library. What it found and fixed:
 | A chit could make a server fetch an internal address as its "issuer" | Keys are fetched only from public https domains, at most 64 KB, with a capped cache |
 | Pages could be framed by another site | `frame-ancestors 'none'`, `nosniff` and a referrer policy on every page except the bridge |
 | A malformed `#chit=` link stopped Hopwell's page | The page draws only a chit of the shape it reads |
+| A copied chit worked for whoever had the copy | Chits are bound to the holder's key; each offer needs a proof from it for that exact offer, taken once |
 
 Held, and repeated by script: `alg: "none"`, unknown algorithms, edited links, widening in
-the middle, skipping Lena's window, replays (also two at the same moment), oversized and
-mistyped input, and script injection.
+the middle, skipping Lena's window, replays (also two at the same moment), a copied chit
+sent five ways, oversized and mistyped input, and script injection.
 
-**Known limits:** a chit is a bearer token within its audience, limits and uses, so
-audiences are narrow and chits last 1 to 7 days; binding each request to a key the agent
-holds is planned. There is no revocation list yet. The demo is open on purpose: anyone can
+**Known limits:** the holder key lives in the browser page, so a script on the holder's own
+page could ask it to sign, though never read it out, and each proof is good for one offer,
+once. There is no revocation list yet. The demo is open on purpose: anyone can
 play Fernwick's manager and read Lena's inbox, and both are labelled.
 
 ## Questions
@@ -320,6 +334,12 @@ domain, so any site can check any chit.
 No. It travels as the runtime's private context (`sly_data`), allowed downstream only to
 the network that needs it. The model reads the limits from a page action, and Hopwell's
 `sign_copy` writes its copy straight back to private context.
+
+**What if someone copies the chit?**
+It is no use to them. The chit names the key of the page that holds it, and Lena's site
+takes it only with a proof signed by that key for this exact offer, made in the last five
+minutes and never used before. On Hopwell's page, "Use Fernwick's own chit, copied" shows
+it: refused at *holder*.
 
 **What stops a site in the middle from changing it?**
 Every link is signed, and each later link points to the one before by hash. Changing
@@ -350,7 +370,7 @@ npm run check
 ```
 
 It fetches the challenge's tools at a pinned commit into `.cache/`, checks that every
-site's network and shared copies are up to date, and runs all 112 tests.
+site's network and shared copies are up to date, and runs all 128 tests.
 
 ```bash
 node scripts/attack-local.mjs
@@ -382,7 +402,6 @@ leaves its server.
 
 ## What's next
 
-- **Bind requests to the agent's key**, so a copied chit is useless to anyone else.
 - **Revocation** before expiry, published on the issuer's own domain.
 - **Chits on other gallery sites:** bookings, orders and meeting requests where one site's
   agent acts on another.

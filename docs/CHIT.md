@@ -53,6 +53,7 @@ header.claims.signature[~header.claims.signature]...
 | `nbf`, `exp` | Valid from `nbf` until before `exp`, in whole seconds since 1970. |
 | `note` | Optional text for people, at most 280 characters. |
 | `prf` | On every link after the first: the base64url SHA-256 of the full previous link string. |
+| `cnf` | Optional holder binding: `{"jkt": "<thumbprint>"}`, the key id (below) of the public key of whoever may present the chit. Once a link sets it, every later link must set it too, to the same key or the next holder's. |
 
 No other claims are allowed.
 
@@ -81,6 +82,29 @@ Every signer publishes its public keys at `<origin>/.well-known/chit-keys.json`:
 A chit signed by `https://northbeam-audio.com` can only have come from whoever controls
 that domain. That is how a creator tells a real brand from someone using its name.
 
+## Holder binding and proofs
+
+A chit with `cnf` is bound to a holder key. The holder keeps the private key where it
+cannot be read out (in a browser, a non-extractable CryptoKey), and with each request
+sends a **proof**: a compact JWS signed by that key.
+
+```json
+header: {"typ": "chit-proof", "alg": "ES256", "jwk": {"crv": "P-256", "kty": "EC", "x": "...", "y": "..."}}
+claims: {"aud": "https://lena.sponsordesk.app", "chit": "<SHA-256 of the whole chit>", "req": "<SHA-256 of the request>", "iat": 1798000123, "jti": "<random>"}
+```
+
+- `req` is the base64url SHA-256 of `{"do": ..., "args": ...}` written as JSON with object keys sorted at every level, so the same request always hashes the same.
+- The site checks that the `jwk`'s key id equals the chit's `cnf.jkt`, that the signature verifies, that `aud` is the site itself, that `chit` and `req` match this chit and this request, and that `iat` is within 300 seconds of now.
+- Each `jti` is taken once.
+
+So a copied chit is not enough: without the holder's key, no proof can be made, and a
+proof someone saw is good only for its own site, chit and request, once.
+
+A site in a chit's audience that passes on a copy may bind the copy to the next holder's
+key: it signs that link with its own key, which the link before allowed. A copy of a
+bound chit that leaves `cnf` out is refused at the chain check. A site may refuse every
+chit that is not bound (Lena's desk does).
+
 ## Verifying
 
 A receiving site verifies a chit for one request, with its own origin as the audience.
@@ -93,15 +117,17 @@ The checks run in this order and stop at the first failure:
    - its `iss` is named in the previous `aud` (or that `aud` is `*`);
    - its `aud` lists only origins the previous `aud` lists (or the previous is `*`);
    - its window lies inside the previous one;
+   - if the previous link sets `cnf`, it sets `cnf` too;
    - every capability is covered by one of the previous link's capabilities: the same `do`, every `max` present and not higher, every `in` present and a subset, and `uses` present and not higher wherever the parent sets it.
 4. **Audience:** the last link's `aud` names this site (or is `*`).
 5. **Time:** now is at or after `nbf` (with 60 seconds of clock skew) and before `exp`.
 6. **Capability:** a capability of the last link allows the request.
-7. **Uses:** if that capability sets `uses`, this site has accepted fewer than that many requests for the same first-link issuer, `id` and action. A site may also count a use for a request it refuses on its own rules after the chit passed, such as a price below a private minimum, so a caller cannot search for that minimum one request at a time.
+7. **Holder:** if the last link sets `cnf`, a proof from that key for this site, chit and request comes with it; if it does not, the site may refuse the chit.
+8. **Uses:** if that capability sets `uses`, this site has accepted fewer than that many requests for the same first-link issuer, `id` and action. A site may also count a use for a request it refuses on its own rules after the chit passed, such as a price below a private minimum, so a caller cannot search for that minimum one request at a time.
 
 ## What a chit does not do
 
-- **It is a bearer token.** Any site that sees it can present it, within its audience, limits and uses. Keep audiences narrow and expiry short. Binding each request to a key the agent holds is planned.
+- **Without `cnf` it is a bearer token.** Any site that sees an unbound chit can present it, within its audience, limits and uses. Bind chits to the holder's key wherever the holder can sign.
 - **It does not replace confirmation.** The agentic web spec (§3.1) still asks the visitor to confirm writes. The chit is the limit that holds even when a confirmation is clicked by mistake or under pressure.
 - **It does not revoke.** A revocation list at the issuer's origin is planned.
 

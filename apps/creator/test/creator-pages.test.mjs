@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { startDemo } from "../../../scripts/serve-demo.mjs";
 import { LOCAL } from "../demo/sites.js";
-import { App } from "../script.js";
+import { App, chitRequest } from "../script.js";
+import { generateSigningKey, holderClaim, prove } from "../lib/chit/index.js";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -26,16 +27,23 @@ after(async () => {
   await demo?.close();
 });
 
+// The key Fernwick's page would hold: Fernwick binds each chit to it, and each offer
+// carries a proof signed with it.
+const holder = await generateSigningKey();
+
 async function signedChit(body) {
-  const response = await fetch("http://127.0.0.1:8092/api/chits", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const withHolder = { ...body, holder: (await holderClaim(holder.publicJwk)).jkt };
+  const response = await fetch("http://127.0.0.1:8092/api/chits", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(withHolder) });
   return (await response.json()).chit;
 }
 
 async function offer(chit, amountUsd) {
+  const offered = { brand: "Fernwick Audio", format: "integration", amountUsd };
+  const proof = chit ? await prove(chit, { key: holder, audience: LOCAL.creator, request: chitRequest(offered) }) : undefined;
   const response = await fetch("http://127.0.0.1:8091/api/offers", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chit, offer: { brand: "Fernwick Audio", format: "integration", amountUsd } }),
+    body: JSON.stringify({ chit, proof, offer: offered }),
   });
   return response.status;
 }

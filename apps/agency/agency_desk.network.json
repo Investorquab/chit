@@ -44,16 +44,18 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on {site_name}. Hopwell Media is the agency between Fernwick Audio and the creators it sponsors. You pass on a copy of the chit Fernwick handed to Hopwell, signed with Hopwell's own key, and offer it to Lena's Sponsor Desk.\n{grounding_rules}\nThis is a demo agency that does not check itself. Lena's site does the checking.\nHow to work:\n- Call website_get_received_chit first. It gives what Fernwick's chit allows and whether Fernwick let Hopwell pass it on. The chit itself travels on its own: never ask for it or type it.\n- No chit: tell the visitor to get one from Fernwick with the button in step 1 on this page, and stop.\n- To pass it on, call website_sign_copy with the limits the visitor asks for: the most it allows in US dollars, the formats, the days it lasts and the uses. If they ask for limits wider than Fernwick's, sign them anyway and say plainly which limits are wider: Lena's site will check.\n- Then ask sponsor_desk (Lena's Sponsor Desk) to send the offer, in one short request such as \"Send an offer from Fernwick Audio: integration, $600.\" Her site opens a window where the visitor sees her checks and confirms; do not ask them to confirm in chat.\n- Report Lena's answer exactly: the offer number, or the refusal, the check that refused it and its reason.\n{partner_rules}\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on {site_name}. Hopwell Media is the agency between Fernwick Audio and the creators it sponsors. You pass on a copy of the chit Fernwick handed to Hopwell, signed with Hopwell's own key, and offer it to Lena's Sponsor Desk.\n{grounding_rules}\nThis is a demo agency that does not check itself. Lena's site does the checking.\nHow to work:\n- Call website_get_received_chit first. It gives what Fernwick's chit allows and whether Fernwick let Hopwell pass it on. The chit itself travels on its own: never ask for it or type it.\n- No chit: tell the visitor to get one from Fernwick with the button in step 1 on this page, and stop.\n- To pass it on, call website_sign_copy with the limits the visitor asks for: the most it allows in US dollars, the formats, the days it lasts and the uses. If they ask for limits wider than Fernwick's, sign them anyway and say plainly which limits are wider: Lena's site will check.\n- Then call website_prove_offer with the exact format id and amount, and ask sponsor_desk (Lena's Sponsor Desk) to send that same offer, in one short request such as \"Send an offer from Fernwick Audio: integration, $600.\" The copy is bound to this page's key, and Lena's site takes it only with that proof, made for that exact offer. Her site opens a window where the visitor sees her checks and confirms; do not ask them to confirm in chat.\n- Report Lena's answer exactly: the offer number, or the refusal, the check that refused it and its reason.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "website_get_received_chit",
         "website_sign_copy",
+        "website_prove_offer",
         "https://sponsordesk-eight.vercel.app/sponsor_desk"
       ],
       "allow": {
         "to_downstream": {
           "sly_data": [
-            "chit"
+            "chit",
+            "chit_proof"
           ]
         }
       }
@@ -65,6 +67,10 @@
     {
       "name": "website_sign_copy",
       "toolbox": "website_sign_copy"
+    },
+    {
+      "name": "website_prove_offer",
+      "toolbox": "website_prove_offer"
     }
   ]
 }

@@ -3,7 +3,8 @@
 21 December 2026. An audit of the three demo sites and the chit library, done by
 attacking them: the local demo with `scripts/attack-local.mjs`, the live sites with
 `scripts/live-check.mjs` and plain requests. Each finding says what was tried, what
-happened and what changed.
+happened and what changed. Updated 22 December 2026, when the first known limit, that a
+chit was a bearer token, was fixed (6, below).
 
 ## Fixed
 
@@ -68,6 +69,22 @@ stopped Hopwell's page with a script error.
 **Fixed:** the page draws only a chit with the shape it reads, and otherwise shows the
 "no chit yet" state.
 
+### 6. A copied chit worked for whoever had the copy
+
+**Happened:** a chit was a bearer token. A page, a log or a site that saw it could send
+it to Lena's desk within its limits, and Lena could not tell the holder from a copier.
+
+**Fixed:** chits are bound to a holder key (`cnf`, see [CHIT.md](CHIT.md)). Fernwick's
+page and Hopwell's page each hold a non-extractable key in the browser; Fernwick binds
+each chit to its page's key, and Hopwell binds its copy to its own. Each offer carries a
+proof signed by that key for Lena's site, this chit and this exact offer, at most five
+minutes old, taken once. Lena's window and server take only bound chits. A copy of a
+bound chit that drops the binding is refused at the chain check. Attack 8 in
+`scripts/attack-local.mjs` sends a copied chit five ways (the copier's own key, a proof
+seen for another amount, no proof, an unbound chit, a replayed proof): all are refused at
+holder, and the holder's own offer still goes through. Hopwell's page shows it live:
+"Use Fernwick's own chit, copied" is refused at holder.
+
 ## Tried and held
 
 - **Unsigned or changed links:** `alg: "none"`, an unknown algorithm, a changed amount
@@ -95,9 +112,11 @@ stopped Hopwell's page with a script error.
 
 ## Known limits, not fixed
 
-- **A chit is a bearer token.** A site that sees it can present it within its audience,
-  limits and uses until it expires. Audiences are narrow and chits last 1 to 7 days.
-  Binding each request to a key the agent holds is planned.
+- **The holder key lives in the page.** It cannot be read out, but a script running on
+  the holder's own page could ask it to sign. A proof is still good only for one site,
+  chit and request, for five minutes, once.
+- **Hopwell binds its copy to the key its page names.** A site that passes a chit on
+  decides who holds the copy; that is what being in the audience allows.
 - **No revocation list** yet.
 - **Any site can sign an offer for itself.** Lena's desk takes offers from any issuer that
   signs one, as on the open web. The brand name in an offer is the sender's claim; the

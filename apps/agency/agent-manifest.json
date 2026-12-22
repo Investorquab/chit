@@ -72,7 +72,8 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_received_chit",
-      "sign_copy"
+      "sign_copy",
+      "prove_offer"
     ]
   }
 }

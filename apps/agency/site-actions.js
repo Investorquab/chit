@@ -3,6 +3,7 @@
 // the copy Hopwell signed. The model sees only limits, never a chit.
 
 import { AgencyPage } from "./js/agency-page.js";
+import { LenaDesk } from "./demo/lena-desk.js";
 
 const FORMATS = ["integration", "short", "dedicated"];
 
@@ -10,6 +11,7 @@ class SiteActions {
   static registerActions(actions) {
     actions.register(SiteActions.readChitAction());
     actions.register(SiteActions.signCopyAction());
+    actions.register(LenaDesk.proveAction(() => AgencyPage.engine));
   }
 
   static readChitAction() {

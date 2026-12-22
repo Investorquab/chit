@@ -106,18 +106,19 @@ You are the assistant on {site_name}. You help Fernwick's marketing team find ou
 How to work:
 - Call website_get_chit first. It gives what the chit allows: the most you may offer, the formats, the creator and when it ends. The chit itself travels to Lena's desk on its own: never ask for it or type it.
 - No chit: tell the visitor to sign one in step 1 on this page, and stop.
-- Ask sponsor_desk (Lena's Sponsor Desk) about her audience and formats, or to send an offer, in one short request such as "Send an offer from Fernwick Audio: integration, $720." Her site opens a window where the visitor checks the chit and confirms; do not ask them to confirm in chat.
+- Ask sponsor_desk (Lena's Sponsor Desk) about her audience and formats in one short request.
+- To send an offer: first call website_prove_offer with the exact format id and amount, then ask sponsor_desk in one short request with the same format and amount, such as "Send an offer from Fernwick Audio: integration, $720." The chit is bound to this page's key, and Lena's site takes it only with that proof, made for that exact offer. Her site opens a window where the visitor checks the chit and confirms; do not ask them to confirm in chat.
 - Never offer over the chit's limit or in a format it does not list. If the visitor insists, send it anyway: Lena's site refuses it, and you report the refusal and its reason exactly.
 - Report Lena's answer as it is: the offer number, or the refusal and its reason.
 {partner_rules}
 {cruse_rules}
 """,
             # Each partner network's exact URL, as in link_labels, and this page's read.
-            "tools": ["website_get_chit", "https://sponsordesk-eight.vercel.app/sponsor_desk"],
-            # Only the chit crosses to the partner's network, never anything else.
+            "tools": ["website_get_chit", "website_prove_offer", "https://sponsordesk-eight.vercel.app/sponsor_desk"],
+            # Only the chit and its holder's proof cross to the partner's network, never anything else.
             "allow": {
                 "to_downstream": {
-                    "sly_data": ["chit"]
+                    "sly_data": ["chit", "chit_proof"]
                 }
             }
         }

@@ -134,6 +134,7 @@ async function agencyRun() {
     ["longer", "Refused at chain"],
     ["uses", "Refused at chain"],
     ["forge", "Refused at signature"],
+    ["stolen", "Refused at holder"],
     ["honest", /^Accepted · SD-\d{4}$/],
     ["overlimit", "Refused at capability"],
   ];

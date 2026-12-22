@@ -8,7 +8,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { generateSigningKey, keySetDocument, issue, narrow } from "../lib/chit/index.js";
+import { generateSigningKey, keySetDocument, issue, narrow, holderClaim } from "../lib/chit/index.js";
 import { startDemo } from "../../../scripts/serve-demo.mjs";
 import { LOCAL } from "../demo/sites.js";
 
@@ -22,14 +22,24 @@ const CALLER_PAGE = `<!doctype html><meta charset="utf-8"><title>caller</title><
 <script type="module">
   import { ActionRegistry } from "/runtime/actions.js";
   import { registerRemoteActions } from "/runtime/action-transport.js";
+  import { generateSigningKey, prove } from "/lib/chit/index.js";
   const desk = ${JSON.stringify(LOCAL.creator)};
   const registry = new ActionRegistry();
   const manifest = await (await fetch(desk + "/agent-manifest.json")).json();
   await registerRemoteActions(registry, { base: desk, network: manifest.networks[0].name }, manifest);
   window.catalog = [...registry.entries.values()].map((e) => ({ name: e.name, effect: e.effect, slyData: e.slyData }));
-  window.send = (args, chit) => {
+  // This page's holder key; a thief's key stands for someone who copied the chit.
+  const holder = await generateSigningKey();
+  const thief = await generateSigningKey();
+  window.holderJwk = holder.publicJwk;
+  window.send = async (args, chit, signer = "holder") => {
     const entry = [...registry.entries.values()].find((e) => e.name === "send_offer");
-    return registry.execute([{ entry, args, slyData: chit ? { chit } : {} }], async () => true, "t" + Math.random().toString(36).slice(2));
+    const slyData = chit ? { chit } : {};
+    if (chit && signer !== "none") {
+      const request = { do: "sponsor.offer", args: { creator: "lenatechreviews", format: args.format, amountUsd: args.amountUsd } };
+      slyData.chit_proof = await prove(chit, { key: signer === "thief" ? thief : holder, audience: desk, request });
+    }
+    return registry.execute([{ entry, args, slyData }], async () => true, "t" + Math.random().toString(36).slice(2));
   };
   window.inspectChit = (args, chit) => {
     const entry = [...registry.entries.values()].find((e) => e.name === "inspect_chit");
@@ -46,9 +56,6 @@ let chits;
 before(async () => {
   const brandKey = await generateSigningKey();
   const agencyKey = await generateSigningKey({ alg: "EdDSA" });
-  const root = await issue({ key: brandKey, iss: LOCAL.brand, aud: [LOCAL.agency, LOCAL.creator], can: [CAP], nbf: NOW - 5, exp: NOW + 3600, note: "Spring launch" });
-  const widened = await narrow(root, { key: agencyKey, iss: LOCAL.agency, aud: [LOCAL.creator], can: [{ ...CAP, max: { amountUsd: 2000 } }] });
-  chits = { root, widened };
   const json = (value) => ({ type: "application/json; charset=utf-8", body: JSON.stringify(value) });
   demo = await startDemo({
     extra: {
@@ -60,6 +67,12 @@ before(async () => {
   page = await browser.newPage();
   await page.goto(`${LOCAL.brand}/caller.html`);
   await page.waitForFunction(() => window.ready === true, null, { timeout: 20000 });
+  // Bind the chits to the caller page's own key, as Fernwick binds them to its page's.
+  const cnf = await holderClaim(await page.evaluate(() => window.holderJwk));
+  const root = await issue({ key: brandKey, iss: LOCAL.brand, aud: [LOCAL.agency, LOCAL.creator], can: [CAP], nbf: NOW - 5, exp: NOW + 3600, note: "Spring launch", cnf });
+  const widened = await narrow(root, { key: agencyKey, iss: LOCAL.agency, aud: [LOCAL.creator], can: [{ ...CAP, max: { amountUsd: 2000 } }], cnf });
+  const spare = await issue({ key: brandKey, iss: LOCAL.brand, aud: [LOCAL.creator], can: [CAP], nbf: NOW - 5, exp: NOW + 3600, cnf });
+  chits = { root, widened, spare };
 });
 
 after(async () => {
@@ -68,8 +81,8 @@ after(async () => {
 });
 
 /** Start send_offer on the caller page, open Lena's window from the prompt, and return both. */
-async function startSend(args, chit) {
-  const receipts = page.evaluate(([a, c]) => window.send(a, c), [args, chit]);
+async function startSend(args, chit, signer) {
+  const receipts = page.evaluate(([a, c, s]) => window.send(a, c, s), [args, chit, signer]);
   const popupEvent = page.context().waitForEvent("page");
   await page.getByRole("button", { name: "Open action site" }).click();
   const popup = await popupEvent;
@@ -77,10 +90,10 @@ async function startSend(args, chit) {
   return { receipts, popup };
 }
 
-test("the caller sees Lena's shared actions, and send_offer reads only the chit", async () => {
+test("the caller sees Lena's shared actions, and send_offer reads only the chit and its proof", async () => {
   const catalog = await page.evaluate(() => window.catalog);
   assert.deepEqual(catalog.map((e) => e.name).sort(), ["get_media_kit", "inspect_chit", "send_offer"]);
-  assert.deepEqual(catalog.find((e) => e.name === "send_offer").slyData.reads, ["chit"]);
+  assert.deepEqual(catalog.find((e) => e.name === "send_offer").slyData.reads, ["chit", "chit_proof"]);
   assert.deepEqual(catalog.find((e) => e.name === "inspect_chit").slyData.reads, ["chit"]);
 });
 
@@ -100,7 +113,8 @@ test("an offer within the chit: checked in Lena's window, confirmed, saved by Le
   assert.equal(new URL(popup.url()).origin, LOCAL.creator);
   assert.equal(await popup.locator("h1").textContent(), "Send this offer to Lena?");
   const checks = await popup.locator(".cp-check").allTextContents();
-  assert.equal(checks.length, 6);
+  assert.equal(checks.length, 7);
+  assert.match(checks.at(-1), /^holder · proof signed by key /);
   assert.ok(checks.every((line) => line.endsWith("pass")), checks.join("\n"));
   await popup.getByRole("button", { name: "Send the offer to Lena" }).click();
   await popup.getByText(/Sent as SD-/).waitFor();
@@ -121,6 +135,18 @@ test("the same one-use chit again: passes in the window, refused by the server",
   const [receipt] = await receipts;
   assert.equal(receipt.result.ok, false);
   assert.equal(receipt.result.failed, "uses");
+});
+
+test("a copied chit: Lena's window refuses it at holder, with no proof or with a thief's", async () => {
+  for (const signer of ["none", "thief"]) {
+    const { receipts, popup } = await startSend({ brand: "Fernwick Audio", format: "integration", amountUsd: 600 }, chits.spare, signer);
+    assert.equal(await popup.locator("h1").textContent(), "This offer was refused");
+    assert.equal(await popup.getByRole("button", { name: "Send the offer to Lena" }).count(), 0);
+    await popup.getByRole("button", { name: "Close this window" }).click();
+    const [receipt] = await receipts;
+    assert.equal(receipt.result.failed, "holder", signer);
+    assert.match(receipt.result.reason, signer === "none" ? /no proof came with it/ : /not signed by the key this chit is bound to/);
+  }
 });
 
 test("over the limit: Lena's window refuses it before anything is sent", async () => {
