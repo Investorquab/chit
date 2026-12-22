@@ -83,7 +83,9 @@ export class LenaDesk {
   }
 
   static async proveForAgent(engine, args, given) {
-    const chit = engine?.slyData?.chit ?? given;
+    // Prove the chit this assistant will send: its own private context, which holds
+    // Hopwell's signed copy after sign_copy, not the chit the page started with.
+    const chit = (typeof given === "string" && given) ? given : engine?.slyData?.chit;
     if (typeof chit !== "string" || !chit) return { ok: false, reason: "There is no chit on this page yet, so there is nothing to prove." };
     const proof = await proveOffer(chit, args);
     if (engine) engine.slyData.chit_proof = proof;
