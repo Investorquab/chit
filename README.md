@@ -88,7 +88,7 @@ Fernwick, Hopwell and Lena are made up, and labelled as such on every page.
 
 | | Site | What to do |
 |---|---|---|
-| 1 | [Fernwick Audio's brand desk](https://fernwick-desk.vercel.app/?for=hopwell) | Sign the default $800 chit. Send Lena $2,000 (refused at *capability*), then $720 (saved). |
+| 1 | [Fernwick Audio's brand desk](https://fernwick-desk.vercel.app/?for=hopwell) | Sign the default $800 chit. Send Lena $2,000 (refused at *capability*), then $720 (saved). Click "Revoke this chit" and send again: refused at *revocation*. |
 | 2 | [Hopwell Media, the agency that cheats](https://hopwell-agency.vercel.app/) | Click "Hand it to Hopwell" on Fernwick first. Try "Raise the limit to $2,000": refused at *chain*. The honest copy goes through. |
 | 3 | [Lena's inbox](https://sponsordesk-eight.vercel.app/@lenatechreviews/inbox) | Each offer shows who signed its chit, in order; each refusal shows the check that stopped it. |
 | 4 | [The inspector](https://sponsordesk-eight.vercel.app/inspect) | Open any chit from Fernwick or Hopwell: every signer, what each link allows, the eight checks. |

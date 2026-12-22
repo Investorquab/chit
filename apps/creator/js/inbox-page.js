@@ -14,7 +14,10 @@ function refusalRow(refusal) {
   const signers = refusal.signedBy ? [refusal.signedBy, ...(refusal.passedThrough ?? [])].map(signerName).join(" → ") : "–";
   const stop = el("td", "");
   stop.append(el("span", STOPS[refusal.failed] ?? refusal.failed ?? "–", "stop"));
-  row.append(el("td", when(refusal.at)), el("td", offer), stop, el("td", refusal.reason), el("td", signers));
+  const cells = [el("td", when(refusal.at)), el("td", offer), stop, el("td", refusal.reason), el("td", signers)];
+  // Labels for the narrow layout, where each row is drawn as a card.
+  ["When", "Offer", "Stopped at", "Why", "Signed by"].forEach((label, i) => (cells[i].dataset.label = label));
+  row.append(...cells);
   return row;
 }
 

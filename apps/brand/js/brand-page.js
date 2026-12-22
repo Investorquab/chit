@@ -111,7 +111,7 @@ export class BrandPage {
       // Storage may be off; the chit still works until the page reloads.
     }
     BrandPage.giveToEngine();
-    BrandPage.renderChip(current.summary, true);
+    BrandPage.renderChip(current.summary, true, current.revoked);
     BrandPage.renderHandoff();
     document.querySelector("#send").dataset.ready = "true";
   }
@@ -162,18 +162,19 @@ export class BrandPage {
     }, false);
   }
 
-  static renderChip(s, signed) {
+  static renderChip(s, signed, revoked = false) {
     const chip = document.querySelector("#chip");
     chip.classList.toggle("is-draft", !signed);
+    chip.classList.toggle("is-bad", revoked);
     chip.replaceChildren(
-      el("b", signed ? `chit ${s.id.slice(0, 4)}` : "draft chit"),
+      el("b", revoked ? `chit ${s.id.slice(0, 4)} · revoked` : signed ? `chit ${s.id.slice(0, 4)}` : "draft chit"),
       el("span", `≤ $${Number(s.maxAmountUsd).toLocaleString("en-US")}`),
       el("span", s.formats.length ? s.formats.map((f) => FORMAT_LABELS[f] ?? f).join(", ") : "no format yet"),
       el("span", `@${s.creators[0]} · ${s.uses} use`),
       el("span", `to: ${s.audience.map((o) => (o === SITES.agency ? "Hopwell, then Lena" : "Lena's desk")).join(" or ")}`),
       el("span", `till ${new Date(s.validUntil).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`),
     );
-    chip.setAttribute("aria-label", signed ? "Signed chit" : "Preview of the chit");
+    chip.setAttribute("aria-label", revoked ? "Revoked chit" : signed ? "Signed chit" : "Preview of the chit");
   }
 
   // ---- sending directly, without a model ------------------------------------------
@@ -217,6 +218,9 @@ export class BrandPage {
     const revoke = document.querySelector("#revoke");
     revoke.disabled = Boolean(current?.revoked);
     revoke.textContent = current?.revoked ? "Revoked" : "Revoke this chit";
+    const note = document.querySelector("#revoke-message");
+    note.dataset.first ??= note.textContent;
+    if (!current?.revoked) note.textContent = note.dataset.first;
     if (current) inspect.querySelector("a").href = `${SITES.creator}/inspect#chit=${current.chit}`;
   }
 
@@ -248,6 +252,9 @@ export class BrandPage {
         return;
       }
       BrandPage.keep({ ...current, revoked: true });
+      const signed = document.querySelector("#sign-message");
+      signed.textContent = "Revoked by Fernwick. It is kept here only so you can watch Lena's site refuse it.";
+      signed.className = "cp-verdict is-no";
       message.textContent = "Revoked. Try sending it in step 2: Lena's site now refuses it at the revocation check, and so would any copy Hopwell made.";
     } catch {
       message.textContent = "Fernwick's server could not be reached. The chit is not revoked.";

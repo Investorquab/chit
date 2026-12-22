@@ -119,6 +119,17 @@ h3 { font: 700 20px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 4px; }
   .cp-brand { white-space: nowrap; }
   .gate-steps li { grid-template-columns: 24px 88px minmax(0, 1fr); }
 }
+
+/* On a phone, each refusal is a card instead of a row five columns wide. */
+@media (max-width: 640px) {
+  .refusals thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .refusals, .refusals tbody, .refusals tr, .refusals td { display: block; }
+  .refusals tr { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .refusals td { padding: 3px 0; border: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
+  .refusals td[data-label]::before { content: attr(data-label); font: 600 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  .refusals td:first-child { white-space: normal; }
+  .refusals td:not([data-label]) { display: block; }
+}
 @media (prefers-reduced-motion: reduce) {
   .chit-tab { animation: none; left: calc(58% - 70px); }
 }

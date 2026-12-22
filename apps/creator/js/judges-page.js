@@ -69,14 +69,14 @@ export class Crossing {
 
 // ---- the three sites, live ---------------------------------------------------------
 
-/** Ask a site for its agent manifest and its chit keys, from this browser. */
-export async function siteStatus(origin) {
+/** Ask a site for its agent manifest and, for a site that signs, its chit keys. */
+export async function siteStatus(origin, { signs = true } = {}) {
   const get = async (path) => {
     const response = await fetch(`${origin}${path}`, { cache: "no-store" });
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
   };
-  const [manifest, keys] = await Promise.allSettled([get("/agent-manifest.json"), get("/.well-known/chit-keys.json")]);
+  const [manifest, keys] = await Promise.allSettled([get("/agent-manifest.json"), signs ? get("/.well-known/chit-keys.json") : Promise.resolve({ keys: [] })]);
   return {
     agentic: manifest.status === "fulfilled" && Array.isArray(manifest.value.networks),
     keys: keys.status === "fulfilled" ? keys.value.keys ?? [] : null,
@@ -89,8 +89,8 @@ async function renderLive() {
     row.querySelector(".host").textContent = new URL(SITES[name]).host;
     const state = row.querySelector(".state");
     try {
-      const status = await siteStatus(SITES[name]);
-      // Fernwick and Lena run assistants (an agent manifest); Hopwell only signs.
+      // Lena's desk checks chits and signs none, so it publishes no key set.
+      const status = await siteStatus(SITES[name], { signs: name !== "creator" });
       const parts = [];
       if (status.agentic) parts.push("agent manifest");
       if (status.keys?.length) parts.push(`signing key ${status.keys[0].alg} ${status.keys[0].kid.slice(0, 8)}…`);
