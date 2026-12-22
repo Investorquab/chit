@@ -179,7 +179,7 @@ copy Hopwell widened, which Lena's site refused.
 // Link 1, signed by Fernwick's key (ES256, kid m1NDNF0b…)
 {
   "v": 1,
-  "id": "RSJhYYW_JvJPNrhd",
+  "id": "kkirsKSzAHlztmDq",
   "iss": "https://fernwick-desk.vercel.app",
   "aud": ["https://sponsordesk-eight.vercel.app", "https://hopwell-agency.vercel.app"],
   "can": [{
@@ -188,14 +188,15 @@ copy Hopwell widened, which Lena's site refused.
     "in": { "format": ["integration"], "creator": ["lenatechreviews"] },
     "uses": 1
   }],
-  "nbf": 1797902315,
-  "exp": 1798161520,
-  "note": "Spring headphone launch"
+  "nbf": 1797904182,
+  "exp": 1798163387,
+  "note": "Spring headphone launch",
+  "cnf": { "jkt": "HfG5qcxZZu0-KPCAEEnev9Hr-Pts9ZJiVRIHEVPq-Sc" }   // the key Fernwick's page holds
 }
 // Link 2, signed by Hopwell's key (ES256, kid NcjZ4TOc…)
 {
   "v": 1,
-  "id": "O4r2Wn_cTD7F7ijJ",
+  "id": "sU73rG5Iw8FFarZi",
   "iss": "https://hopwell-agency.vercel.app",
   "aud": ["https://sponsordesk-eight.vercel.app"],
   "can": [{
@@ -204,12 +205,16 @@ copy Hopwell widened, which Lena's site refused.
     "in": { "format": ["integration"], "creator": ["lenatechreviews"] },
     "uses": 1
   }],
-  "nbf": 1797902324,
-  "exp": 1798075129,
+  "nbf": 1797904188,
+  "exp": 1798076993,
   "note": "Passed on by Hopwell Media",
-  "prf": "ip9F1AePnGghC-LXxRUI7Gh-d7Ji2Ne7SzAXQGVR-KI"   // hash of link 1
+  "cnf": { "jkt": "YdELmwXMjr5z_3HEmfEHjU_zw_VPEFYgMotoZ8vn6Uo" },  // now bound to Hopwell's page key
+  "prf": "zeN-iM-JU6u0cRDrdRl_tZDIz3QzsqR0pUM9HjjVvU4"   // hash of link 1
 }
 ```
+
+With each offer goes a proof, signed by the key `cnf` names:
+`{"aud": "https://sponsordesk-eight.vercel.app", "chit": "<hash of this chit>", "req": "<hash of this offer>", "iat": …, "jti": …}`.
 
 **The seven checks, in order.** A site stops at the first one that fails and says why:
 

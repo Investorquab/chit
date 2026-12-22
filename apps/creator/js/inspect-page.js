@@ -109,6 +109,7 @@ export class InspectPage {
     row("for", link.aud.join(", "));
     row("until", `${new Date(link.exp * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`);
     row("key", `${link.alg} · ${link.kid.slice(0, 10)}…`);
+    if (link.holder) row("holder", `key ${link.holder.slice(0, 10)}…: only its holder can use this link`);
     if (link.note) row("note", link.note);
     card.append(list);
     return card;
