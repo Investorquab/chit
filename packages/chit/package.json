@@ -1,6 +1,6 @@
 {
   "name": "agent-chit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Signed, limited, expiring permissions that travel with an AI agent from site to site, and get narrower at every hop.",
   "type": "module",
   "exports": {

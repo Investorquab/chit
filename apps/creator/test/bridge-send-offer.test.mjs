@@ -14,7 +14,7 @@ const view = () => {
 test("the shared actions: a public read, and a chit-checked write for the two demo partners only", () => {
   const defs = [];
   registerActions({ register: (d) => defs.push(d) });
-  assert.deepEqual(defs.map((d) => d.name), ["get_media_kit", "send_offer"]);
+  assert.deepEqual(defs.map((d) => d.name), ["get_media_kit", "send_offer", "inspect_chit"]);
   const write = defs[1];
   assert.equal(write.effect, "irreversible");
   assert.equal(write.availability, "bridge");

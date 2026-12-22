@@ -54,6 +54,10 @@
     {
       "source": "/judges",
       "destination": "/judges.html"
+    },
+    {
+      "source": "/inspect",
+      "destination": "/inspect.html"
     }
   ]
 }

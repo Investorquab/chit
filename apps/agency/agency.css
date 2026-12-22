@@ -108,3 +108,4 @@ code { font: 400 0.9em var(--mono); }
 @media (prefers-reduced-motion: reduce) {
   #link-agency:not(.is-empty) { animation: none; }
 }
+.inspect-link { display: inline-block; margin-top: 10px; }

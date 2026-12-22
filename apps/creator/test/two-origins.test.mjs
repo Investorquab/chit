@@ -31,6 +31,10 @@ const CALLER_PAGE = `<!doctype html><meta charset="utf-8"><title>caller</title><
     const entry = [...registry.entries.values()].find((e) => e.name === "send_offer");
     return registry.execute([{ entry, args, slyData: chit ? { chit } : {} }], async () => true, "t" + Math.random().toString(36).slice(2));
   };
+  window.inspectChit = (args, chit) => {
+    const entry = [...registry.entries.values()].find((e) => e.name === "inspect_chit");
+    return registry.execute([{ entry, args, slyData: chit ? { chit } : {} }], async () => true, "i" + Math.random().toString(36).slice(2));
+  };
   window.ready = true;
 </script>`;
 
@@ -75,8 +79,20 @@ async function startSend(args, chit) {
 
 test("the caller sees Lena's shared actions, and send_offer reads only the chit", async () => {
   const catalog = await page.evaluate(() => window.catalog);
-  assert.deepEqual(catalog.map((e) => e.name).sort(), ["get_media_kit", "send_offer"]);
+  assert.deepEqual(catalog.map((e) => e.name).sort(), ["get_media_kit", "inspect_chit", "send_offer"]);
   assert.deepEqual(catalog.find((e) => e.name === "send_offer").slyData.reads, ["chit"]);
+  assert.deepEqual(catalog.find((e) => e.name === "inspect_chit").slyData.reads, ["chit"]);
+});
+
+test("another origin asks Lena's desk to inspect its chit: no window, nothing spent, the wider link named", async () => {
+  const [good] = await page.evaluate(([c]) => window.inspectChit({}, c), [chits.root]);
+  assert.equal(good.status, "succeeded", good.error);
+  assert.equal(good.result.ok, true);
+  assert.deepEqual(good.result.links.map((l) => l.signedBy), [LOCAL.brand]);
+  const [wide] = await page.evaluate(([c]) => window.inspectChit({}, c), [chits.widened]);
+  assert.equal(wide.result.failed, "chain");
+  assert.match(wide.result.reason, /amountUsd 2,000 is more than 800/);
+  assert.equal(await page.context().pages().length, 1, "a read opens no window");
 });
 
 test("an offer within the chit: checked in Lena's window, confirmed, saved by Lena's server", async () => {

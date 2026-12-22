@@ -272,7 +272,11 @@ export class AgencyPage {
       table.append(row);
     }
     const offer = el("p", `Offer sent with it: ${FORMAT_LABELS[signed.offer.format] ?? signed.offer.format}, $${signed.offer.amountUsd.toLocaleString("en-US")}`, "offer-line");
-    document.querySelector("#stage-diff").replaceChildren(el("p", signed.title, "cp-label"), table, offer);
+    const inspect = el("a", "Inspect this copy on Lena's site ↗", "inspect-link small");
+    inspect.href = `${SITES.creator}/inspect#chit=${signed.chit}`;
+    inspect.target = "_blank";
+    inspect.rel = "noopener";
+    document.querySelector("#stage-diff").replaceChildren(el("p", signed.title, "cp-label"), table, offer, inspect);
   }
 
   static stamp(card, outcome) {

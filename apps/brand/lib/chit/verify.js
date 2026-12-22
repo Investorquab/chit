@@ -157,3 +157,47 @@ export async function verify(token, { audience, request, resolveKey, now } = {})
 function utc(seconds) {
   return `${new Date(seconds * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
+
+/**
+ * Explain a chit: every link in readable form, and the six checks. With no audience or
+ * request, it checks against what the chit itself names: its first named site, and its
+ * first capability at its own limits. Use verify() to decide whether to act.
+ *
+ * :param token: The chit string.
+ * :param audience: Optional: the site that would act on it.
+ * :param request: Optional: {do, args}, the request it would cover.
+ * :return: verify()'s result, plus links (one per signer, in order) and assumed
+ *   ({audience, request}: true where the chit's own values were used).
+ */
+export async function inspect(token, { audience, request, resolveKey, now } = {}) {
+  let links;
+  try {
+    links = splitLinks(token).map(decodeLink);
+    links.forEach((link) => validateClaims(link.claims));
+  } catch {
+    // verify() gives the format failure in its own words.
+    const failed = await verify(token, { audience: "https://chit.invalid", request: { do: "inspect" }, resolveKey, now });
+    return { ...failed, links: [], assumed: { audience: true, request: true } };
+  }
+  const leaf = links.at(-1).claims;
+  const site = audience ?? leaf.aud.find((origin) => origin !== "*") ?? "https://any-site.invalid";
+  const cap = leaf.can[0];
+  const atLimits = { do: cap.do, args: {} };
+  for (const [name, limit] of Object.entries(cap.max ?? {})) atLimits.args[name] = limit;
+  for (const [name, values] of Object.entries(cap.in ?? {})) atLimits.args[name] = values[0];
+  const result = await verify(token, { audience: site, request: request ?? atLimits, resolveKey, now });
+  return {
+    ...result,
+    links: links.map((link) => ({
+      iss: link.claims.iss,
+      alg: link.header.alg,
+      kid: link.header.kid,
+      aud: link.claims.aud,
+      can: link.claims.can,
+      nbf: link.claims.nbf,
+      exp: link.claims.exp,
+      ...(link.claims.note ? { note: link.claims.note } : {}),
+    })),
+    assumed: { audience: audience === undefined, request: request === undefined },
+  };
+}

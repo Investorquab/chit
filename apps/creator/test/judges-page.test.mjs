@@ -26,9 +26,9 @@ after(async () => {
   await demo?.close();
 });
 
-test("the path links to the three local sites and Lena's inbox", async () => {
+test("the path links to the three local sites, Lena's inbox and the inspector", async () => {
   const hrefs = await page.locator(".path .cp-btn").evaluateAll((links) => links.map((a) => a.href));
-  assert.deepEqual(hrefs, [`${LOCAL.brand}/`, `${LOCAL.agency}/`, `${LOCAL.creator}/@lenatechreviews/inbox`]);
+  assert.deepEqual(hrefs, [`${LOCAL.brand}/`, `${LOCAL.agency}/`, `${LOCAL.creator}/@lenatechreviews/inbox`, `${LOCAL.creator}/inspect`]);
 });
 
 test("the live status shows every site answering, with the two signers' keys", async () => {

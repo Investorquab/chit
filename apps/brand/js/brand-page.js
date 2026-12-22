@@ -206,6 +206,9 @@ export class BrandPage {
     const show = Boolean(current?.summary.audience.includes(SITES.agency));
     box.hidden = !show;
     if (show) box.querySelector("a").href = `${SITES.agency}/#chit=${current.chit}`;
+    const inspect = document.querySelector("#inspect-chit");
+    inspect.hidden = !current;
+    if (current) inspect.querySelector("a").href = `${SITES.creator}/inspect#chit=${current.chit}`;
   }
 
   // ---- wiring -----------------------------------------------------------------------

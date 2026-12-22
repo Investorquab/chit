@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chit inspector: who signed it, what it allows, and whether it passes</title>
+    <meta name="description" content="Paste any chit to see each signer, what each link allows, and the six checks a receiving site runs: format, signature, chain, audience, time and capability. Runs in your browser; nothing is sent to a server.">
+    <link rel="icon" href="/design/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/design/checkpoint.css">
+    <link rel="stylesheet" href="/creator.css">
+    <link rel="stylesheet" href="/inspect.css">
+    <script type="module" src="/js/inspect-page.js"></script>
+  </head>
+  <body>
+    <header class="cp-header">
+      <a class="cp-brand" href="/inspect">
+        <img src="/design/logo.svg" width="26" height="26" alt="">
+        Chit <span class="brand-sub">inspector</span>
+      </a>
+      <nav class="top-nav" aria-label="Chit">
+        <a href="/judges">For judges</a>
+        <a href="https://www.npmjs.com/package/agent-chit">npm ↗</a>
+        <a href="https://github.com/Investorquab/chit">Code ↗</a>
+      </nav>
+    </header>
+
+    <main class="page i-page">
+      <section class="i-hero" aria-labelledby="i-title">
+        <p class="cp-label">Chit inspector</p>
+        <h1 id="i-title">Who signed it, what it allows, and whether it passes.</h1>
+        <p class="cp-sub">Paste a chit to see each signer in order, what each link allows, and the six checks a receiving site runs. It runs in this browser: the chit is not sent to any server, and nothing is spent.</p>
+      </section>
+
+      <form id="inspect-form" class="cp-panel i-form" novalidate>
+        <label for="chit">Chit</label>
+        <textarea id="chit" name="chit" rows="5" spellcheck="false" autocomplete="off" placeholder="eyJ0eXAiOiJjaGl0Ii…"></textarea>
+        <details id="request-box">
+          <summary>Check it for a site and a request (optional)</summary>
+          <div class="i-grid">
+            <label for="site">Site that would act on it</label>
+            <input id="site" name="site" type="url" placeholder="https://sponsordesk-eight.vercel.app" autocomplete="off">
+            <label for="action">Action</label>
+            <input id="action" name="action" type="text" placeholder="sponsor.offer" autocomplete="off">
+            <label for="args">Arguments (JSON)</label>
+            <input id="args" name="args" type="text" placeholder='{"amountUsd": 600, "format": "integration"}' autocomplete="off">
+          </div>
+        </details>
+        <div class="cp-actions">
+          <button class="cp-btn" type="submit">Inspect</button>
+          <a class="cp-btn is-ghost" data-site="brand" href="https://fernwick-desk.vercel.app/">Get one from Fernwick ↗</a>
+        </div>
+        <p id="form-message" class="i-message" role="status"></p>
+      </form>
+
+      <section id="result" class="i-result" hidden aria-labelledby="result-title">
+        <h2 id="result-title" class="visually-hidden">Result</h2>
+        <p id="verdict" class="cp-verdict"></p>
+        <p id="checked-against" class="i-note"></p>
+        <div class="i-columns">
+          <div>
+            <h3 class="cp-label">Links, in the order they were signed</h3>
+            <ol id="links" class="i-links"></ol>
+          </div>
+          <div>
+            <h3 class="cp-label">The six checks</h3>
+            <div id="checks" class="cp-checks"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="i-more cp-panel" aria-labelledby="more-title">
+        <h2 id="more-title">Check a chit from your own agentic site</h2>
+        <p>Lena's desk shares an <code>inspect_chit</code> action with every site through its action bridge. Send the chit as private context, so neither model sees it:</p>
+        <pre><code>slyData: { reads: ["chit"] }   // on Lena's side
+allow: { to_downstream: { sly_data: ["chit"] } }   // on yours</code></pre>
+        <p>Or verify it in your own code: <code>npm install agent-chit</code>, then <code>verify(chit, { audience, request, resolveKey })</code>.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>The inspector checks each signer's key at its own <code>/.well-known/chit-keys.json</code>. A chit that passes here is still checked again by the site that acts on it.</p>
+    </footer>
+  </body>
+</html>

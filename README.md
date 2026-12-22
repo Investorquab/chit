@@ -13,6 +13,7 @@ on MVP Profile 0.3.
 | Fernwick Audio brand desk | A brand that signs a chit for its agent | https://fernwick-desk.vercel.app/ |
 | Hopwell Media | An agency in the middle that cheats on purpose | https://hopwell-agency.vercel.app/ |
 | **For judges** | The whole demo in one page, with a live check of each site | https://sponsordesk-eight.vercel.app/judges |
+| Chit inspector | Paste any chit: each signer, what each link allows, the six checks | https://sponsordesk-eight.vercel.app/inspect |
 
 Fernwick, Hopwell and Lena are made up, and labelled as such on every page.
 
@@ -20,7 +21,7 @@ Fernwick, Hopwell and Lena are made up, and labelled as such on every page.
 
 - **Conformance:** `conformance/check_site.mjs` prints `Result: PASS` for all three
   sites (S1–S2, M1–M5, L1, N1–N12, F1, R1, P1, P3–P6), run on the live URLs.
-- **Tests:** 102 tests pass with `npm run check`, 33 of them in a real browser across three
+- **Tests:** 112 tests pass with `npm run check`, 38 of them in a real browser across three
   local origins: the brand's signing, the agency's copy, Lena's window and her server.
 - **Live check:** `scripts/live-check.mjs` runs 14 checks against the deployed sites: one
   honest offer saved, then a second use, an amount over the limit, a format the chit does
@@ -90,6 +91,11 @@ const guard = createGuard({ origin: "https://your-site.example", resolveKey: wel
 const outcome = await guard.run(chit, { do: "sponsor.offer", args }, async () => saveOffer(args));
 if (!outcome.ok) return { ok: false, failed: outcome.failed, reason: outcome.reason };
 ```
+
+Without installing anything, another agentic site can ask Lena's desk to check a chit it
+holds: her bridge shares a read action, `inspect_chit`, with every origin. The chit goes as
+private context (`slyData.reads: ["chit"]`), so neither site's model sees it, and the
+answer lists each signer, what each link allows and the six checks. It spends no uses.
 
 Its [README](packages/chit/README.md) has the full example and API, and the format is
 specified in [docs/CHIT.md](docs/CHIT.md), with what a chit does not do.

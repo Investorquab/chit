@@ -1,0 +1,28 @@
+.i-page { max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.i-hero h1 { font: 800 clamp(30px, 5vw, 46px)/1.05 var(--sans); letter-spacing: -0.03em; margin: 0 0 12px; max-width: 18ch; }
+.i-form { display: grid; gap: 12px; }
+.i-form label { font: 600 13px/1.2 var(--sans); }
+.i-form textarea, .i-form input { width: 100%; box-sizing: border-box; font: 400 13px/1.45 var(--mono); padding: 10px 12px; border: 1.5px solid var(--rule); border-radius: 8px; background: #fff; color: var(--ink); }
+.i-form textarea:focus, .i-form input:focus { outline: 2px solid var(--signal); outline-offset: 1px; border-color: var(--ink); }
+.i-form summary { cursor: pointer; font-weight: 600; }
+.i-grid { display: grid; gap: 8px; margin-top: 12px; }
+.cp-btn.is-ghost { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.i-message { min-height: 1.4em; margin: 0; color: var(--fail); font-size: 14px; }
+.i-note { color: var(--soft); font-size: 14px; margin: 8px 0 0; }
+.i-columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; margin-top: 20px; }
+.i-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: link; }
+.i-link { border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px 14px; counter-increment: link; position: relative; }
+.i-link::before { content: "Link " counter(link); font: 600 11px/1 var(--mono); color: var(--soft); text-transform: uppercase; }
+.i-link.is-wider { border-color: var(--fail); background: var(--fail-bg); }
+.i-link b { display: block; font: 700 15px/1.3 var(--sans); margin: 6px 0; overflow-wrap: anywhere; }
+.i-link dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font: 400 12.5px/1.4 var(--mono); }
+.i-link dt { color: var(--soft); }
+.i-link dd { margin: 0; overflow-wrap: anywhere; }
+.i-more h2 { font: 800 20px/1.2 var(--sans); margin: 0 0 8px; }
+.i-more pre { background: #0D0E10; color: #fff; border-radius: 8px; padding: 12px 14px; overflow-x: auto; font: 400 12.5px/1.5 var(--mono); }
+@media (max-width: 760px) {
+  .i-columns { grid-template-columns: minmax(0, 1fr); }
+  .i-page { padding: 28px 16px 48px; }
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cp-check.is-skipped { color: var(--soft); }

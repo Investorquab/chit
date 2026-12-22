@@ -328,3 +328,26 @@ test("the README's quickstart runs and prints what it promises", async () => {
   assert.match(out, /^false capability amountUsd 700 is more than the 600 this chit allows$/m);
   assert.match(out, /^SD-0001 false this chit has been used once already$/m);
 });
+
+test("inspect explains a chain with no audience or request, and still reports a wider link", async () => {
+  const { inspect, generateSigningKey, issue, narrow, keySetDocument, staticKeyResolver } = await import("../src/index.js");
+  const brand = await generateSigningKey();
+  const agency = await generateSigningKey();
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const chit = await issue({ key: brand, iss: "https://brand.example", aud: ["https://agency.example", "https://creator.example"], can: [{ do: "sponsor.offer", max: { amountUsd: 800 }, in: { format: ["integration"] }, uses: 1 }], exp, note: "Spring launch" });
+  const resolveKey = staticKeyResolver({ "https://brand.example": await keySetDocument([brand]), "https://agency.example": await keySetDocument([agency]) });
+  const honest = await narrow(chit, { key: agency, iss: "https://agency.example", aud: ["https://creator.example"], can: [{ do: "sponsor.offer", max: { amountUsd: 600 }, in: { format: ["integration"] }, uses: 1 }], exp });
+  const good = await inspect(honest, { resolveKey });
+  assert.equal(good.ok, true);
+  assert.deepEqual(good.assumed, { audience: true, request: true });
+  assert.deepEqual(good.links.map((l) => l.iss), ["https://brand.example", "https://agency.example"]);
+  assert.equal(good.links[0].note, "Spring launch");
+  assert.match(good.checks.at(-1).detail, /within its limits/);
+  const wide = await narrow(chit, { key: agency, iss: "https://agency.example", aud: ["https://creator.example"], can: [{ do: "sponsor.offer", max: { amountUsd: 2000 }, in: { format: ["integration"] }, uses: 1 }], exp });
+  const bad = await inspect(wide, { resolveKey });
+  assert.equal(bad.failed, "chain");
+  assert.equal(bad.links.length, 2);
+  const junk = await inspect("not a chit", { resolveKey });
+  assert.equal(junk.failed, "format");
+  assert.deepEqual(junk.links, []);
+});

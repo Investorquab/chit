@@ -13,6 +13,7 @@ the middle can pass on a narrower copy, signed with its own key, never a wider o
 - Each issuer publishes its public keys at `/.well-known/chit-keys.json` on its own
   origin, so a chit is tied to a domain, not to an account anywhere.
 - Live demo across three sites: https://sponsordesk-eight.vercel.app/judges
+- Inspect any chit in your browser: https://sponsordesk-eight.vercel.app/inspect
 - The format is specified in [docs/CHIT.md](https://github.com/Investorquab/chit/blob/main/docs/CHIT.md).
 
 ## Example
@@ -72,6 +73,7 @@ given back when the action fails, unless it returns `{ ok: false, spendUse: true
 | `narrow(chit, claims)` | Append a link; `verify` refuses it if it is wider |
 | `decode(chit)` | Read the links without checking them |
 | `verify(chit, { audience, request, resolveKey, now })` | `{ ok, reason, failed, checks, chit, cap }` |
+| `inspect(chit, { resolveKey, audience?, request? })` | `verify`'s result plus every link in readable form; with no site or request, it checks what the chit itself names, at its own limits |
 | `createGuard({ origin, resolveKey, ledger })` | `check()` and `run()` for a site action |
 | `wellKnownKeyResolver({ allowLocal })` | Fetches key sets from public https origins only, at most 64 KB each, cached |
 | `staticKeyResolver(documents)` | Key sets you already hold |

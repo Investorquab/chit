@@ -4,11 +4,13 @@
 
 import { SponsorDesk } from "../script.js";
 import { SendOffer } from "./send-offer.js";
+import { InspectChit } from "./inspect-chit.js";
 
 class BridgeActions {
   static registerActions(actions) {
     actions.register(BridgeActions.readKitAction());
     actions.register(SendOffer.definition());
+    actions.register(InspectChit.definition());
   }
 
   /** The public media kit, the same facts the page shows, for any site. */
