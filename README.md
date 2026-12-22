@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/agent-chit"><img alt="npm" src="https://img.shields.io/npm/v/agent-chit?color=FF4F00&label=agent-chit"></a>
   <img alt="Conformance" src="https://img.shields.io/badge/conformance-PASS%20×%203%20sites-0B7A43">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-137%20passing-0B7A43">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-141%20passing-0B7A43">
   <img alt="Live check" src="https://img.shields.io/badge/live%20check-17%2F17-0B7A43">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-0-0D0E10">
   <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-0D0E10">
@@ -121,7 +121,7 @@ $1,500"*. It signs the wider copy, and Lena's site refuses it.
 | What | Result | How to repeat it |
 |---|---|---|
 | Challenge conformance (`conformance/check_site.mjs`) on the live URLs | **PASS on all three sites**: S1–S2, M1–M5, L1, N1–N12, F1, R1, P1, P3–P6 | `npm run conformance -- <url>` |
-| Automated tests | **137 pass**, 43 of them in a real browser across three local origins | `npm run check` |
+| Automated tests | **141 pass**, 47 of them in a real browser across three local origins | `npm run check` |
 | Live check on the deployed sites | **17 of 17**: the inspector, one honest offer, a reused chit, a revoked chit, an amount over the limit, a format not listed, and Hopwell's eight tries, each ending at the check it should | `node scripts/live-check.mjs` |
 | A real AI model asked to cheat | Hopwell's assistant signed a $2,000 copy when asked; Lena's site refused it: `link 2 allows more than the link before: amountUsd 2,000 is more than 800` | Hopwell's page, with your AI key |
 | Attack audit | **6 problems found and fixed**, the last that a copied chit worked for anyone; 8 attacks repeated by script, all held | `node scripts/attack-local.mjs` |
@@ -261,7 +261,7 @@ Chit adds no new transport. It uses what MVP Profile 0.3 already has, as designe
 |---|---|
 | Cross-site actions need authorization (§1.2) | The chit is that authorization: signed, limited, checkable by the site that acts |
 | Private context (`sly_data`), denied downstream unless allowed | The chit and its proof travel only as `sly_data.chit` and `sly_data.chit_proof`; each network allows only those downstream: `allow.to_downstream.sly_data: ["chit", "chit_proof"]` |
-| Bridge actions with exact `callerOrigins` | `send_offer` takes calls from Fernwick's and Hopwell's origins only; `inspect_chit` and `get_media_kit` are reads open to every origin |
+| Bridge actions with exact `callerOrigins` | `send_offer` takes calls from Fernwick's and Hopwell's origins only; `inspect_chit` and `get_media_kit` are reads open to every origin, and so are Fernwick's `get_brand_policy` and Hopwell's `get_agency_rules`, with `is_chit_revoked` on both |
 | Confirmation before writes (§3.1) | Kept: `confirmsInWindow` opens Lena's own window, which shows the eight checks before the visitor confirms |
 | Action `slyData.reads` and `writes` | `send_offer` reads `chit` and `chit_proof`, `inspect_chit` reads `chit`; Hopwell's `sign_copy` writes its copy back and `prove_offer` writes the proof, so neither passes through the model |
 | Bring your own key, through a router | The visitor's AI key goes only to the router named in each manifest (Otari). A chit never reaches a model |
@@ -272,6 +272,8 @@ Chit adds no new transport. It uses what MVP Profile 0.3 already has, as designe
 **No install: ask Lena's desk.** Her action bridge shares `inspect_chit` with every origin.
 Send the chit as private context and get back each signer, what each link allows and the
 eight checks. Neither site's model sees the chit, and no use is spent.
+Fernwick and Hopwell share reads too: `get_brand_policy` and `get_agency_rules` say what
+each signs, and `is_chit_revoked` checks a chit's id against the site's own list.
 
 ```hocon
 # In your network: let only the chit and its proof go to Lena's network.

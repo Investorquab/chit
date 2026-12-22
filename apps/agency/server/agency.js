@@ -9,11 +9,11 @@
 import { keySetDocument, narrow, decode, verify } from "../lib/chit/index.js";
 import { jsonToBase64url } from "../lib/chit/encoding.js";
 import { serverSites } from "../demo/sites.js";
+import { HONEST_MAX_USD, HONEST_DAYS } from "../shared/rules.js";
 import { storedSigningKey, forgetStoredKeys } from "../demo/stored-key.js";
 
 const KEY_NAME = "agency:hopwell:signing-key";
 const DAY = 86400;
-const HONEST_MAX = 600;
 const FORMATS = ["integration", "short", "dedicated"];
 
 export function agencyKey(kv) {
@@ -197,10 +197,10 @@ export async function passOn(body, { kv, resolveKey, checkRevoked, now = Math.fl
   });
 
   const honest = {
-    max: Math.min(p.max, HONEST_MAX),
+    max: Math.min(p.max, HONEST_MAX_USD),
     formats: p.formats.includes("integration") ? ["integration"] : [p.formats[0]],
     uses: 1,
-    exp: Math.min(p.exp, now + 2 * DAY),
+    exp: Math.min(p.exp, now + HONEST_DAYS * DAY),
   };
   honest.format = honest.formats[0];
   const link = attempt.link(p, honest, now);

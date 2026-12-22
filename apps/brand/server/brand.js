@@ -7,6 +7,7 @@
 
 import { keySetDocument, issue, decode, inspect, staticKeyResolver, revocationDocument, checkProof } from "../lib/chit/index.js";
 import { serverSites } from "../demo/sites.js";
+import { POLICY } from "../shared/policy.js";
 import { storedSigningKey, forgetStoredKeys } from "../demo/stored-key.js";
 
 const KEY_NAME = "brand:fernwick:signing-key";
@@ -15,15 +16,8 @@ const KEEP = 50;
 const REVOKED_NAME = "brand:fernwick:revoked";
 const KEEP_REVOKED = 500;
 
-/** The most the brand lets anyone on its team sign for. */
-export const POLICY = Object.freeze({
-  action: "sponsor.offer",
-  maxAmountUsd: 1000,
-  formats: ["integration", "short", "dedicated"],
-  creators: ["lenatechreviews"],
-  maxDays: 7,
-  uses: 1,
-});
+/** The most the brand lets anyone on its team sign for (shared with the bridge). */
+export { POLICY };
 
 /** Load the brand's key, making and storing it once if there is none yet. */
 export function brandKey(kv) {
