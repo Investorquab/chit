@@ -4,7 +4,7 @@
 attacking them: the local demo with `scripts/attack-local.mjs`, the live sites with
 `scripts/live-check.mjs` and plain requests. Each finding says what was tried, what
 happened and what changed. Updated 22 December 2026, when the first known limit, that a
-chit was a bearer token, was fixed (6, below).
+chit was a bearer token, was fixed (6, below), and again when revocation was added.
 
 ## Fixed
 
@@ -103,6 +103,10 @@ holder, and the holder's own offer still goes through. Hopwell's page shows it l
 - **Hopwell's signature on someone else's chit:** Hopwell's server signs a link onto a
   chit from any issuer, but the saved offer names the issuer that signed first. It adds
   no authority the first signer did not have.
+- **Revoked chits:** after Fernwick revokes a chit, the chit and the copy Hopwell made
+  from it before are refused at the revocation check on Lena's server, and Hopwell's own
+  check reports it. A revoke for a chit signed in Fernwick's name by another key, or with
+  a proof from a key other than the chit's holder key, is refused with 403 (attack 9).
 - **Script injection:** every page builds its text with `textContent`; no page puts
   received text into HTML. Brand names, notes and reasons are shown as text.
 - **Secrets on the live sites:** no key, token or minimum price is served. Signing keys
@@ -117,7 +121,9 @@ holder, and the holder's own offer still goes through. Hopwell's page shows it l
   chit and request, for five minutes, once.
 - **Hopwell binds its copy to the key its page names.** A site that passes a chit on
   decides who holds the copy; that is what being in the audience allows.
-- **No revocation list** yet.
+- **Revocation depends on the issuer's site.** Lena's server reads Fernwick's list for
+  every offer. While the list cannot be read, every Fernwick chit is refused rather than
+  accepted unchecked: a site being down stops offers, it never lets a revoked chit through.
 - **Any site can sign an offer for itself.** Lena's desk takes offers from any issuer that
   signs one, as on the open web. The brand name in an offer is the sender's claim; the
   inbox shows the signing site next to it, and that is what was checked.

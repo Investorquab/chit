@@ -41,11 +41,12 @@ function refuse(status, reason, extra = {}) {
  * :param body: The parsed request body: {chit, proof, offer: {brand, format, amountUsd}}.
  * :param origin: This desk's own origin, which the chit must name.
  * :param resolveKey: Finds the public key of each signer.
+ * :param checkRevoked: Reads each signer's revocation list.
  * :param store: Offers and use counts, or null when storage is not set up.
  * :param floors: The creator's private minimums by format.
  * :return: {status, body} for the HTTP answer.
  */
-export async function handleOffer(body, { origin, resolveKey, store, floors = {}, now }) {
+export async function handleOffer(body, { origin, resolveKey, checkRevoked, store, floors = {}, now }) {
   if (!store) return refuse(503, "This desk's storage is not set up, so it takes no offers yet.");
   if (!body || typeof body !== "object") return refuse(400, "Send a JSON body with chit and offer.");
   const { chit, offer } = body;
@@ -62,7 +63,7 @@ export async function handleOffer(body, { origin, resolveKey, store, floors = {}
   const rules = desk.checkOffer(args);
   if (!rules.ok) return refuse(400, rules.reason);
 
-  const guard = createGuard({ origin, resolveKey, ledger: store.ledger, now, requireHolder: true });
+  const guard = createGuard({ origin, resolveKey, checkRevoked, ledger: store.ledger, now, requireHolder: true });
   const outcome = await guard.run(chit, chitRequest(args), async (verification) => {
     const floor = floors[args.format];
     if (typeof floor === "number" && args.amountUsd < floor) {

@@ -1,12 +1,13 @@
-// The chit inspector: decode a pasted chit and run the seven checks in this browser.
+// The chit inspector: decode a pasted chit and run the eight checks in this browser.
 // A chit can arrive in the link's #fragment (never sent to a server); the page then
 // removes it from the address bar.
 
 import { inspect, CHECKS } from "../lib/chit/verify.js";
-import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
+import { wellKnownKeyResolver, wellKnownRevocationResolver } from "../lib/chit/resolve.js";
 import { SITES, LOCAL } from "../demo/sites.js";
 
 const resolveKey = wellKnownKeyResolver({ allowLocal: SITES === LOCAL });
+const checkRevoked = wellKnownRevocationResolver({ allowLocal: SITES === LOCAL, cacheSeconds: 0 });
 
 export class InspectPage {
   static CHECKS = CHECKS;
@@ -56,6 +57,7 @@ export class InspectPage {
       audience: site || undefined,
       request: action ? { do: action, args } : undefined,
       resolveKey,
+      checkRevoked,
     });
     message.textContent = "";
     InspectPage.render(result);

@@ -5,13 +5,15 @@
 // what limits them: it signs only within the brand's own ceiling below. A real brand
 // would also check who is asking, with its own sign-in.
 
-import { keySetDocument, issue, decode } from "../lib/chit/index.js";
+import { keySetDocument, issue, decode, inspect, staticKeyResolver, revocationDocument, checkProof } from "../lib/chit/index.js";
 import { serverSites } from "../demo/sites.js";
 import { storedSigningKey, forgetStoredKeys } from "../demo/stored-key.js";
 
 const KEY_NAME = "brand:fernwick:signing-key";
 const LOG_NAME = "brand:fernwick:chits";
 const KEEP = 50;
+const REVOKED_NAME = "brand:fernwick:revoked";
+const KEEP_REVOKED = 500;
 
 /** The most the brand lets anyone on its team sign for. */
 export const POLICY = Object.freeze({
@@ -110,6 +112,60 @@ export function summarize(chit) {
     note: claims.note ?? "",
     holder: claims.cnf?.jkt ?? null,
   };
+}
+
+/**
+ * Revoke a chit Fernwick signed. The caller sends the chit and a proof signed by the key
+ * the chit is bound to, for the request {do: "chit.revoke", args: {id}}: only the page
+ * Fernwick signed it for can revoke it, not Hopwell or Lena, who have seen the chit.
+ * Fernwick checks its own signature on the first link, then lists that link's id at
+ * /.well-known/chit-revoked.json. Every copy made from the chit is refused from then
+ * on, because receiving sites check each link's issuer.
+ *
+ * :param body: {chit, proof}.
+ * :return: {status, body} for the HTTP answer.
+ */
+export async function revokeChit(body, { kv, now = Math.floor(Date.now() / 1000), sites = serverSites() }) {
+  if (!kv) return { status: 503, body: fail("Fernwick's storage is not set up.") };
+  if (!body || typeof body.chit !== "string" || body.chit.length > 16384) return { status: 400, body: fail("Send the chit to revoke.") };
+  let first;
+  try {
+    first = body.chit.split("~")[0];
+    decode(first);
+  } catch {
+    return { status: 400, body: fail("That is not a chit.") };
+  }
+  const result = await inspect(first, { resolveKey: staticKeyResolver({ [sites.brand]: await keySet(kv) }), now });
+  const signature = result.checks.find((c) => c.id === "signature");
+  if (!signature?.ok || result.links[0]?.iss !== sites.brand) return { status: 403, body: fail("Fernwick did not sign this chit, so it cannot revoke it.") };
+  const { id, cnf } = decode(first)[0].claims;
+  if (!cnf?.jkt) return { status: 403, body: fail("This chit is not bound to a key, so nobody can show it is theirs to revoke.") };
+  const proven = await checkProof(body.proof, { jkt: cnf.jkt, chit: first, audience: sites.brand, request: revokeRequest(id), now });
+  if (!proven.ok) return { status: 403, body: fail(`Not revoked: ${proven.reason}.`) };
+  const listed = (await revokedList(kv)).some((entry) => entry.id === id);
+  if (!listed) {
+    await kv.run([
+      ["RPUSH", REVOKED_NAME, JSON.stringify({ id, at: now })],
+      ["LTRIM", REVOKED_NAME, -KEEP_REVOKED, -1],
+    ]);
+  }
+  return { status: 200, body: { ok: true, id, already: listed } };
+}
+
+/** The request a revoke proof is signed for. */
+export function revokeRequest(id) {
+  return { do: "chit.revoke", args: { id } };
+}
+
+export async function revokedList(kv) {
+  if (!kv) return [];
+  const [items] = await kv.run([["LRANGE", REVOKED_NAME, 0, -1]]);
+  return items.map((item) => JSON.parse(item));
+}
+
+/** The document published at /.well-known/chit-revoked.json. */
+export async function revocations(kv) {
+  return revocationDocument(await revokedList(kv));
 }
 
 export async function recentChits(kv) {

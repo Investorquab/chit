@@ -113,7 +113,7 @@ test("an offer within the chit: checked in Lena's window, confirmed, saved by Le
   assert.equal(new URL(popup.url()).origin, LOCAL.creator);
   assert.equal(await popup.locator("h1").textContent(), "Send this offer to Lena?");
   const checks = await popup.locator(".cp-check").allTextContents();
-  assert.equal(checks.length, 7);
+  assert.equal(checks.length, 8);
   assert.match(checks.at(-1), /^holder · proof signed by key /);
   assert.ok(checks.every((line) => line.endsWith("pass")), checks.join("\n"));
   await popup.getByRole("button", { name: "Send the offer to Lena" }).click();

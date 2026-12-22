@@ -2,21 +2,22 @@
 //
 // Any site's assistant can ask Lena's desk to check a chit it holds. The chit arrives as
 // private context (sly_data "chit"), so neither site's model sees it; the answer gives
-// each signer, what each link allows and the seven checks. It changes nothing and counts
+// each signer, what each link allows and the eight checks. It changes nothing and counts
 // no uses: it says whether a chit would pass, not that anything was done with it.
 
 import { inspect } from "../lib/chit/verify.js";
-import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
+import { wellKnownKeyResolver, wellKnownRevocationResolver } from "../lib/chit/resolve.js";
 import { SITES, LOCAL } from "../demo/sites.js";
 
 const resolveKey = wellKnownKeyResolver({ allowLocal: SITES === LOCAL });
+const revocations = wellKnownRevocationResolver({ allowLocal: SITES === LOCAL, cacheSeconds: 0 });
 
 export class InspectChit {
   static definition() {
     return {
       name: "inspect_chit",
       description:
-        "Explain the chit your site holds, passed as private context (sly_data \"chit\"), never as an argument: who signed each link, what each allows, until when, and seven checks (format, signature, chain, audience, time, capability, holder). Optionally name the site that would act on it, and an action with its arguments. Changes nothing and spends no uses.",
+        "Explain the chit your site holds, passed as private context (sly_data \"chit\"), never as an argument: who signed each link, what each allows, until when, and eight checks (format, signature, chain, audience, time, revocation, capability, holder). Optionally name the site that would act on it, and an action with its arguments. Changes nothing and spends no uses.",
       effect: "read",
       availability: "bridge",
       callerOrigins: ["*"],
@@ -34,7 +35,7 @@ export class InspectChit {
     };
   }
 
-  static async run(args = {}, chit, keys = resolveKey) {
+  static async run(args = {}, chit, keys = resolveKey, checkRevoked = revocations) {
     if (typeof chit !== "string" || chit.length === 0) {
       return { ok: false, reason: "No chit arrived. Pass it as private context (sly_data \"chit\") and allow it downstream; never as an argument." };
     }
@@ -48,7 +49,7 @@ export class InspectChit {
       if (!actionArgs || typeof actionArgs !== "object" || Array.isArray(actionArgs)) return { ok: false, reason: "argsJson must be a JSON object." };
     }
     const request = args.action ? { do: args.action, args: actionArgs } : undefined;
-    const result = await inspect(chit, { audience: args.site, request, resolveKey: keys });
+    const result = await inspect(chit, { audience: args.site, request, resolveKey: keys, checkRevoked });
     return {
       ok: result.ok,
       ...(result.ok ? {} : { failed: result.failed, reason: result.reason }),

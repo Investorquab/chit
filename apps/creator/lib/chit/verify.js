@@ -18,6 +18,7 @@ const CHECK_LABELS = {
   chain: "chain",
   audience: "audience",
   time: "time",
+  revocation: "revocation",
   capability: "capability",
   holder: "holder",
 };
@@ -64,12 +65,16 @@ function audienceWithin(child, parent) {
  *   is bound to a holder key (cnf).
  * :param requireHolder: Refuse a chit that is not bound to a holder key, so a copied
  *   chit is never enough on this site.
+ * :param checkRevoked: async ({iss, id}) => {revoked, at?}, such as
+ *   wellKnownRevocationResolver(): each link is looked up in its own issuer's list, so
+ *   revoking a link also revokes every copy made from it. Without it, the revocation
+ *   check says it was not asked.
  * :param checkHolderProof: Set false on a site that only passes the chit on, and in
  *   inspect(): the holder check then describes the binding without asking for a proof.
  * :return: {ok, reason, checks, chit, cap}; with a proof, also proofId (its jti), so a
  *   site can refuse the same proof twice.
  */
-export async function verify(token, { audience, request, resolveKey, now, proof, requireHolder = false, checkHolderProof = true } = {}) {
+export async function verify(token, { audience, request, resolveKey, now, proof, requireHolder = false, checkHolderProof = true, checkRevoked } = {}) {
   const checks = [];
   const fail = (id, reason, extra = {}) => {
     checks.push({ id, label: CHECK_LABELS[id], ok: false, detail: reason });
@@ -162,12 +167,32 @@ export async function verify(token, { audience, request, resolveKey, now, proof,
   if (time >= leaf.exp) return fail("time", `this chit expired on ${utc(leaf.exp)}`, { chit });
   pass("time", `valid until ${utc(leaf.exp)}`);
 
-  // 6. Capability: the request fits one of the leaf's capabilities.
+  // 6. Revocation: no signer has revoked its link since signing it.
+  if (typeof checkRevoked !== "function") {
+    pass("revocation", "not checked: no revocation lists were asked");
+  } else {
+    for (const [index, link] of links.entries()) {
+      const { iss, id } = link.claims;
+      let answer;
+      try {
+        answer = await checkRevoked({ iss, id });
+      } catch {
+        return fail("revocation", `could not read ${iss}'s revocation list, so this chit cannot be trusted now`, { chit });
+      }
+      if (answer?.revoked) {
+        const when = Number.isInteger(answer.at) ? ` on ${utc(answer.at)}` : "";
+        return fail("revocation", `${iss} revoked link ${index + 1}${when}`, { chit });
+      }
+    }
+    pass("revocation", links.length === 1 ? "not revoked by its signer" : `none of its ${links.length} signers revoked their link`);
+  }
+
+  // 7. Capability: the request fits one of the leaf's capabilities.
   const found = match(leaf.can, request);
   if (!found.ok) return fail("capability", found.reason, { chit });
   pass("capability", `"${request.do}" within its limits`);
 
-  // 7. Holder: a bound chit comes with a proof from its holder's key, for this request.
+  // 8. Holder: a bound chit comes with a proof from its holder's key, for this request.
   let proofId;
   if (!chit.holder) {
     if (requireHolder) return fail("holder", "this site takes only chits bound to a holder key, so a copied chit is not enough", { chit });
@@ -190,7 +215,7 @@ function utc(seconds) {
 }
 
 /**
- * Explain a chit: every link in readable form, and the seven checks. A bound chit's
+ * Explain a chit: every link in readable form, and the eight checks. A bound chit's
  * holder check describes the binding; only a request with its proof can pass it. With no audience or
  * request, it checks against what the chit itself names: its first named site, and its
  * first capability at its own limits. Use verify() to decide whether to act.
@@ -201,7 +226,7 @@ function utc(seconds) {
  * :return: verify()'s result, plus links (one per signer, in order) and assumed
  *   ({audience, request}: true where the chit's own values were used).
  */
-export async function inspect(token, { audience, request, resolveKey, now } = {}) {
+export async function inspect(token, { audience, request, resolveKey, now, checkRevoked } = {}) {
   let links;
   try {
     links = splitLinks(token).map(decodeLink);
@@ -217,7 +242,7 @@ export async function inspect(token, { audience, request, resolveKey, now } = {}
   const atLimits = { do: cap.do, args: {} };
   for (const [name, limit] of Object.entries(cap.max ?? {})) atLimits.args[name] = limit;
   for (const [name, values] of Object.entries(cap.in ?? {})) atLimits.args[name] = values[0];
-  const result = await verify(token, { audience: site, request: request ?? atLimits, resolveKey, now, checkHolderProof: false });
+  const result = await verify(token, { audience: site, request: request ?? atLimits, resolveKey, now, checkHolderProof: false, checkRevoked });
   return {
     ...result,
     links: links.map((link) => ({

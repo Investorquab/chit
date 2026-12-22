@@ -2,7 +2,7 @@
 // to Lena's desk, as the attempt the visitor picked (honest or not).
 
 import { kvFromEnv } from "../demo/kv.js";
-import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
+import { wellKnownKeyResolver, wellKnownRevocationResolver } from "../lib/chit/resolve.js";
 import { passOn } from "../server/agency.js";
 
 const MAX_BODY_CHARS = 20000;
@@ -15,6 +15,7 @@ function localFetch(input, init) {
   return fetch(url, init);
 }
 const resolveKey = wellKnownKeyResolver(process.env.VERCEL ? {} : { fetchImpl: localFetch, allowLocal: true });
+const checkRevoked = wellKnownRevocationResolver({ cacheSeconds: 0, ...(process.env.VERCEL ? {} : { fetchImpl: localFetch, allowLocal: true }) });
 
 function send(res, status, body) {
   res.statusCode = status;
@@ -40,7 +41,7 @@ export default async function handler(req, res) {
     return send(res, 405, { ok: false, reason: "Use POST." });
   }
   try {
-    const { status, body } = await passOn(parse(req.body), { kv: kvFromEnv(), resolveKey });
+    const { status, body } = await passOn(parse(req.body), { kv: kvFromEnv(), resolveKey, checkRevoked });
     return send(res, status, body);
   } catch (error) {
     console.error("passing on failed", error);

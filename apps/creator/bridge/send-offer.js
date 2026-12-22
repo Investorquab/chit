@@ -13,10 +13,11 @@
 
 import { SponsorDesk, chitRequest } from "../script.js";
 import { verify } from "../lib/chit/verify.js";
-import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
+import { wellKnownKeyResolver, wellKnownRevocationResolver } from "../lib/chit/resolve.js";
 import { SITES, LOCAL } from "../demo/sites.js";
 
 const resolveKey = wellKnownKeyResolver({ allowLocal: SITES === LOCAL });
+const checkRevoked = wellKnownRevocationResolver({ allowLocal: SITES === LOCAL, cacheSeconds: 0 });
 
 export class SendOffer {
   /** The sites that may send offers with a chit. Never "*" for a write. */
@@ -74,7 +75,7 @@ export class SendOffer {
   }
 
   static verifyChit(chit, args, proof) {
-    return verify(chit, { audience: SITES.creator, request: chitRequest(args), resolveKey, proof, requireHolder: true });
+    return verify(chit, { audience: SITES.creator, request: chitRequest(args), resolveKey, proof, requireHolder: true, checkRevoked });
   }
 
   /** Ask the desk's server, which checks everything again before it saves anything. */

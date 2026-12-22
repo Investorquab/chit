@@ -75,7 +75,7 @@
           <li>
             <p class="cp-label">4 · The inspector</p>
             <h3>Open any chit and read it</h3>
-            <p>Fernwick and Hopwell link each chit to the inspector: every signer in order, what each link allows, and the seven checks, with a wider link marked. Other agentic sites can ask Lena's desk the same through its shared <code>inspect_chit</code> action.</p>
+            <p>Fernwick and Hopwell link each chit to the inspector: every signer in order, what each link allows, and the eight checks, with a wider link marked. Other agentic sites can ask Lena's desk the same through its shared <code>inspect_chit</code> action.</p>
             <a class="cp-btn" data-site="creator" data-path="/inspect" href="https://sponsordesk-eight.vercel.app/inspect">Open the inspector ↗</a>
           </li>
         </ol>
@@ -94,12 +94,14 @@
             <li><b>Chain</b><span>Each link points to the hash of the one before, was signed by a site that link named, and is narrower: amount, formats, uses, dates and audience.</span></li>
             <li><b>Audience</b><span>The last link names this site.</span></li>
             <li><b>Time</b><span>Not before its start, not after its end.</span></li>
+            <li><b>Revocation</b><span>No signer has revoked its link: each one's list at <code>/.well-known/chit-revoked.json</code> is read before acting.</span></li>
             <li><b>Capability</b><span>The request fits the action, the maximum amount, and the listed formats and creator.</span></li>
+            <li><b>Holder</b><span>A proof signed by the key the chit is bound to, for this exact offer, so a copied chit is useless.</span></li>
             <li><b>Uses</b><span>Counted on her server per original chit, so a middle site cannot reset it.</span></li>
           </ol>
           <div class="where-box">
-            <div><p class="cp-label">In her window, on the sender's screen</p><p>Checks 1–6, so the visitor sees exactly why an offer would be refused, before anything is sent.</p></div>
-            <div><p class="cp-label">Again on her server, where it counts</p><p>All seven, then her private minimum price. A page's code can be changed by whoever runs it; only the server's answer saves an offer.</p></div>
+            <div><p class="cp-label">In her window, on the sender's screen</p><p>Checks 1–8, so the visitor sees exactly why an offer would be refused, before anything is sent.</p></div>
+            <div><p class="cp-label">Again on her server, where it counts</p><p>All nine, then her private minimum price. A page's code can be changed by whoever runs it; only the server's answer saves an offer.</p></div>
           </div>
         </div>
       </section>

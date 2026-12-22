@@ -1,8 +1,8 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryKv, UpstashKv, kvFromEnv } from "../demo/kv.js";
-import { POLICY, brandKey, checkRequest, keySet, recentChits, resetKeyCache, signChit, summarize } from "../server/brand.js";
-import { verify, staticKeyResolver, generateSigningKey, holderClaim, prove } from "../lib/chit/index.js";
+import { POLICY, brandKey, checkRequest, keySet, recentChits, resetKeyCache, signChit, summarize, revokeChit, revocations, revokeRequest } from "../server/brand.js";
+import { verify, staticKeyResolver, generateSigningKey, holderClaim, prove, issue, decode, staticRevocationResolver } from "../lib/chit/index.js";
 import { LIVE } from "../demo/sites.js";
 
 const ASK = { amountUsd: 800, formats: ["integration"], days: 3, note: "Spring launch" };
@@ -96,4 +96,44 @@ test("the memory store keeps the last items of a list like Redis", async () => {
   await kv.run([["RPUSH", "l", "a", "b", "c", "d"], ["LTRIM", "l", -2, -1]]);
   assert.deepEqual((await kv.run([["LRANGE", "l", 0, -1]]))[0], ["c", "d"]);
   assert.deepEqual(await kv.run([["SET", "x", "1", "NX"], ["SET", "x", "2", "NX"], ["GET", "x"]]), ["OK", null, "1"]);
+});
+
+test("revoking: only the key the chit is bound to, listed once, and Lena's check then refuses it", async () => {
+  const kv = new MemoryKv();
+  const page = await generateSigningKey();
+  const { body } = await signChit({ ...ASK, holder: (await holderClaim(page.publicJwk)).jkt }, { kv, sites: LIVE });
+  const id = decode(body.chit)[0].claims.id;
+  const proofBy = (key, request = revokeRequest(id), audience = LIVE.brand) => prove(body.chit, { key, audience, request });
+
+  // Whoever has only seen the chit (Hopwell, Lena) cannot revoke it.
+  const stranger = await generateSigningKey();
+  for (const proof of [undefined, await proofBy(stranger), await proofBy(page, revokeRequest("other")), await proofBy(page, undefined, LIVE.creator)]) {
+    const refused = await revokeChit({ chit: body.chit, proof }, { kv, sites: LIVE });
+    assert.equal(refused.status, 403);
+  }
+  assert.equal((await revocations(kv)).revoked.length, 0);
+
+  const first = await revokeChit({ chit: body.chit, proof: await proofBy(page) }, { kv, sites: LIVE });
+  assert.equal(first.status, 200, first.body.reason);
+  assert.deepEqual([first.body.id, first.body.already], [id, false]);
+  const again = await revokeChit({ chit: body.chit, proof: await proofBy(page) }, { kv, sites: LIVE });
+  assert.equal(again.body.already, true);
+  const doc = await revocations(kv);
+  assert.equal(doc.revoked.length, 1);
+  assert.equal(doc.revoked[0].id, id);
+  assert.ok(Number.isInteger(doc.revoked[0].at));
+
+  const checkRevoked = staticRevocationResolver({ [LIVE.brand]: doc.revoked.map((entry) => entry.id) });
+  const result = await verify(body.chit, { audience: LIVE.creator, checkRevoked, checkHolderProof: false, resolveKey: staticKeyResolver({ [LIVE.brand]: await keySet(kv) }), request: { do: "sponsor.offer", args: { creator: "lenatechreviews", format: "integration", amountUsd: 500 } } });
+  assert.equal(result.failed, "revocation");
+
+  // A chit signed by another key in Fernwick's name, or by another site, is not Fernwick's to revoke.
+  for (const iss of [LIVE.brand, LIVE.agency]) {
+    const other = await issue({ key: stranger, iss, aud: [LIVE.creator], can: [{ do: "sponsor.offer", max: { amountUsd: 10 } }], exp: Math.floor(Date.now() / 1000) + 600, cnf: await holderClaim(page.publicJwk) });
+    const refused = await revokeChit({ chit: other, proof: await prove(other, { key: page, audience: LIVE.brand, request: revokeRequest(decode(other)[0].claims.id) }) }, { kv, sites: LIVE });
+    assert.equal(refused.status, 403);
+  }
+  assert.equal((await revocations(kv)).revoked.length, 1);
+  assert.equal((await revokeChit({}, { kv, sites: LIVE })).status, 400);
+  assert.equal((await revokeChit({ chit: "x" }, { kv: null, sites: LIVE })).status, 503);
 });

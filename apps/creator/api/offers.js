@@ -1,7 +1,7 @@
 // POST /api/offers: check an offer's chit on the server and save it.
 // GET  /api/offers: the offers on the desk so far (demo data, no contact details).
 
-import { wellKnownKeyResolver } from "../lib/chit/resolve.js";
+import { wellKnownKeyResolver, wellKnownRevocationResolver } from "../lib/chit/resolve.js";
 import { CREATOR_HANDLE } from "../script.js";
 import { floorsFromEnv, handleOffer, parseBody } from "../server/offers.js";
 import { storeFromEnv } from "../server/store.js";
@@ -17,6 +17,8 @@ function localFetch(input, init) {
   return fetch(url, init);
 }
 const resolveKey = wellKnownKeyResolver(process.env.VERCEL ? {} : { fetchImpl: localFetch, allowLocal: true });
+// Read fresh for every offer, so a chit revoked a moment ago is refused here too.
+const checkRevoked = wellKnownRevocationResolver({ cacheSeconds: 0, ...(process.env.VERCEL ? {} : { fetchImpl: localFetch, allowLocal: true }) });
 
 function send(res, status, body) {
   res.statusCode = status;
@@ -41,6 +43,7 @@ export default async function handler(req, res) {
     const { status, body: answer } = await handleOffer(body, {
       origin: DESK_ORIGIN,
       resolveKey,
+      checkRevoked,
       store,
       floors: floorsFromEnv(),
     });

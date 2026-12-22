@@ -50,6 +50,10 @@
     {
       "source": "/.well-known/chit-keys.json",
       "destination": "/api/keys"
+    },
+    {
+      "source": "/.well-known/chit-revoked.json",
+      "destination": "/api/revoked"
     }
   ]
 }

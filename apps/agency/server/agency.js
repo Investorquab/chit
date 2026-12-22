@@ -166,7 +166,7 @@ function forgeFirstLink(token, amountUsd) {
  * :param resolveKey: Finds each issuer's public key, for Hopwell's own check.
  * :return: {status, body} for the HTTP answer.
  */
-export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now() / 1000), sites = serverSites() }) {
+export async function passOn(body, { kv, resolveKey, checkRevoked, now = Math.floor(Date.now() / 1000), sites = serverSites() }) {
   if (!kv) return fail(503, "Hopwell's storage is not set up, so it signs nothing yet.");
   if (!body || typeof body.chit !== "string" || body.chit.length > 16384) return fail(400, "Send the chit Hopwell received.");
   const custom = body.attempt === "custom" ? customLimits(body.limits) : null;
@@ -193,6 +193,7 @@ export async function passOn(body, { kv, resolveKey, now = Math.floor(Date.now()
     now,
     // Hopwell only passes the chit on; the site that acts on it checks the holder's proof.
     checkHolderProof: false,
+    checkRevoked,
   });
 
   const honest = {

@@ -95,6 +95,15 @@ async function brandRun() {
   v = await verdict();
   report("The same chit again is refused by Lena's server", !v.ok && /used once already/.test(v.text), v.text);
 
+  await page.getByRole("button", { name: "Revoke this chit" }).click();
+  await page.getByRole("button", { name: "Revoked" }).waitFor({ timeout: 30000 });
+  const list = await (await page.request.get(`${LIVE.brand}/.well-known/chit-revoked.json`)).json();
+  popup = await send("integration", 700);
+  const revokedTitle = await popup.locator("h1").textContent();
+  await popup.getByRole("button", { name: "Close this window" }).click();
+  v = await verdict();
+  report("Revoked by Fernwick: Lena's window refuses it at revocation", revokedTitle === "This offer was refused" && /revoked link 1/.test(v.text) && list.revoked?.length > 0, v.text);
+
   const inbox = await (await page.request.get(`${LIVE.creator}/api/offers`)).json();
   const latest = inbox.offers?.[0];
   report("Lena's inbox shows the offer, signed by Fernwick", latest?.signedBy === LIVE.brand, JSON.stringify(latest));

@@ -44,7 +44,7 @@ for (const alg of ["ES256", "EdDSA"]) {
     const { root, resolveKey } = await setup(alg);
     const result = await check(root, resolveKey);
     assert.equal(result.ok, true, result.reason);
-    assert.deepEqual(result.checks.map((c) => c.id), ["format", "signature", "chain", "audience", "time", "capability", "holder"]);
+    assert.deepEqual(result.checks.map((c) => c.id), ["format", "signature", "chain", "audience", "time", "revocation", "capability", "holder"]);
     assert.equal(result.chit.issuer, BRAND);
     assert.equal(result.chit.note, "Q1 creators");
     assert.equal(result.cap.uses, 1);
@@ -324,7 +324,7 @@ test("the key resolver stops reading a key set larger than its limit", async () 
 test("the README's quickstart runs and prints what it promises", async () => {
   const { execFileSync } = await import("node:child_process");
   const out = execFileSync(process.execPath, [new URL("../examples/quickstart.mjs", import.meta.url).pathname], { encoding: "utf8" });
-  assert.match(out, /^true format pass, signature pass, chain pass, audience pass, time pass, capability pass, holder pass$/m);
+  assert.match(out, /^true format pass, signature pass, chain pass, audience pass, time pass, revocation pass, capability pass, holder pass$/m);
   assert.match(out, /^false capability amountUsd 700 is more than the 600 this chit allows$/m);
   assert.match(out, /^false holder the proof was not signed by the key this chit is bound to$/m);
   assert.match(out, /^SD-0001 false this chit has been used once already$/m);

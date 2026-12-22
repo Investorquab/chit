@@ -36,7 +36,7 @@ test("an offer within the chit is saved, with the brand that signed it", async (
   assert.equal(body.offer.offerId, "SD-0001");
   assert.equal(body.offer.signedBy, BRAND);
   assert.equal(body.offer.note, "Spring launch");
-  assert.deepEqual(body.checks.map((c) => c.id), ["format", "signature", "chain", "audience", "time", "capability", "holder", "uses", "saved"]);
+  assert.deepEqual(body.checks.map((c) => c.id), ["format", "signature", "chain", "audience", "time", "revocation", "capability", "holder", "uses", "saved"]);
   assert.equal((await store.listOffers("lenatechreviews")).length, 1);
 });
 

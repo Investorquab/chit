@@ -26,8 +26,8 @@ async function setup() {
 
 const check = (chit, resolveKey, options = {}) => verify(chit, { audience: LENA, request: OFFER, resolveKey, now: NOW, ...options });
 
-test("verify runs seven checks, the last of them holder", () => {
-  assert.deepEqual(CHECKS, ["format", "signature", "chain", "audience", "time", "capability", "holder"]);
+test("verify runs eight checks, the last of them holder", () => {
+  assert.deepEqual(CHECKS, ["format", "signature", "chain", "audience", "time", "revocation", "capability", "holder"]);
 });
 
 test("a bound chit with its holder's proof for this request is accepted", async () => {

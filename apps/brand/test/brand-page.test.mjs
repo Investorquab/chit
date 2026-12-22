@@ -109,3 +109,39 @@ test("the one use is spent: a second offer with the same chit is refused by Lena
   await page.locator("#direct-result .cp-verdict.is-no").waitFor({ timeout: 15000 });
   assert.match(await page.locator("#direct-result").textContent(), /used once already/);
 });
+
+test("revoking: Fernwick lists the chit, and Lena's window and server both refuse it at revocation", async () => {
+  // A fresh chit, so this does not depend on the use spent above.
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("button", { name: "Sign chit" }).click();
+  await page.locator("#revoke-box").waitFor();
+  const before = await (await fetch("http://127.0.0.1:8092/.well-known/chit-revoked.json")).json();
+  await page.getByRole("button", { name: "Revoke this chit" }).click();
+  await page.getByRole("button", { name: "Revoked" }).waitFor();
+  const list = await fetch("http://127.0.0.1:8092/.well-known/chit-revoked.json");
+  assert.equal(list.headers.get("access-control-allow-origin"), "*");
+  const after = await list.json();
+  assert.equal(after.revoked.length, before.revoked.length + 1);
+
+  const popup = await send("integration", 720);
+  assert.equal(await popup.locator("h1").textContent(), "This offer was refused");
+  assert.match(await popup.locator("body").textContent(), /revoked link 1/);
+  await popup.getByRole("button", { name: "Close this window" }).click();
+  await page.locator("#direct-result .cp-verdict.is-no").waitFor();
+
+  // Lena's server refuses it too, even when her window is skipped.
+  const chit = await page.evaluate(() => JSON.parse(sessionStorage.getItem("fernwick-chit")).chit);
+  const offer = { brand: "Fernwick Audio", format: "integration", amountUsd: 720 };
+  const proof = await page.evaluate(async ([token, args]) => (await import("/demo/lena-desk.js")).proveOffer(token, args), [chit, offer]);
+  const response = await fetch("http://127.0.0.1:8091/api/offers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chit, proof, offer }) });
+  const sent = { status: response.status, body: await response.json() };
+  assert.equal(sent.status, 403, JSON.stringify(sent.body));
+  assert.equal(sent.body.failed, "revocation");
+});
+
+test("only Fernwick's own chits can be revoked there", async () => {
+  const response = await fetch("http://127.0.0.1:8092/api/revoke", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chit: "abc.def.ghi" }) });
+  assert.equal(response.status, 400);
+  const empty = await fetch("http://127.0.0.1:8092/api/revoke", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  assert.equal(empty.status, 400);
+});

@@ -105,6 +105,28 @@ key: it signs that link with its own key, which the link before allowed. A copy 
 bound chit that leaves `cnf` out is refused at the chain check. A site may refuse every
 chit that is not bound (Lena's desk does).
 
+## Revocation
+
+An issuer that wants to stop a chit before it ends lists its `id` at
+`<issuer origin>/.well-known/chit-revoked.json`:
+
+```json
+{"revoked": [{"id": "kkirsKSzAHlztmDq", "at": 1798000400}]}
+```
+
+- `at` (optional) is when it was revoked, in Unix seconds.
+- The list is per issuer: an id revokes only the link that issuer signed. Revoking a link
+  revokes every copy made from it, because a receiving site reads the list of each link's
+  issuer.
+- A site that answers 404 for its list has revoked nothing. A list that cannot be read
+  (the site is down, too slow, answers an error or something that is not a list) means the
+  chit cannot be checked, and the receiving site refuses it.
+- Serve it with CORS (`Access-Control-Allow-Origin: *`) and `Cache-Control: no-store`.
+  Receiving sites should read it fresh, or cache it only briefly.
+- How an issuer decides who may revoke is its own business. Fernwick's demo takes a proof
+  from the chit's holder key for the request `{"do": "chit.revoke", "args": {"id": ...}}`,
+  so a site that has only seen the chit cannot revoke it.
+
 ## Verifying
 
 A receiving site verifies a chit for one request, with its own origin as the audience.
@@ -121,15 +143,16 @@ The checks run in this order and stop at the first failure:
    - every capability is covered by one of the previous link's capabilities: the same `do`, every `max` present and not higher, every `in` present and a subset, and `uses` present and not higher wherever the parent sets it.
 4. **Audience:** the last link's `aud` names this site (or is `*`).
 5. **Time:** now is at or after `nbf` (with 60 seconds of clock skew) and before `exp`.
-6. **Capability:** a capability of the last link allows the request.
-7. **Holder:** if the last link sets `cnf`, a proof from that key for this site, chit and request comes with it; if it does not, the site may refuse the chit.
-8. **Uses:** if that capability sets `uses`, this site has accepted fewer than that many requests for the same first-link issuer, `id` and action. A site may also count a use for a request it refuses on its own rules after the chit passed, such as a price below a private minimum, so a caller cannot search for that minimum one request at a time.
+6. **Revocation:** no link's issuer lists that link's `id` as revoked. A site that does not read revocation lists says so in this check.
+7. **Capability:** a capability of the last link allows the request.
+8. **Holder:** if the last link sets `cnf`, a proof from that key for this site, chit and request comes with it; if it does not, the site may refuse the chit.
+9. **Uses:** if that capability sets `uses`, this site has accepted fewer than that many requests for the same first-link issuer, `id` and action. A site may also count a use for a request it refuses on its own rules after the chit passed, such as a price below a private minimum, so a caller cannot search for that minimum one request at a time.
 
 ## What a chit does not do
 
 - **Without `cnf` it is a bearer token.** Any site that sees an unbound chit can present it, within its audience, limits and uses. Bind chits to the holder's key wherever the holder can sign.
 - **It does not replace confirmation.** The agentic web spec (§3.1) still asks the visitor to confirm writes. The chit is the limit that holds even when a confirmation is clicked by mistake or under pressure.
-- **It does not revoke.** A revocation list at the issuer's origin is planned.
+- **Revocation is only as fresh as the read.** A site that caches an issuer's list may accept a chit for as long as it caches it. Lena's server reads it for every offer.
 
 ## Related work
 

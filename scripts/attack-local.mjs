@@ -41,8 +41,8 @@ async function post(path, body, port = 8091) {
 // The key Fernwick's page holds; each chit is bound to it, and each offer carries its proof.
 const holder = await generateSigningKey();
 const cnf = await holderClaim(holder.publicJwk);
-async function brandChit(amountUsd = 800) {
-  return (await post("/api/chits", { amountUsd, formats: ["integration"], days: 1, holder: cnf.jkt }, 8092)).body.chit;
+async function brandChit(amountUsd = 800, viaAgency = false) {
+  return (await post("/api/chits", { amountUsd, formats: ["integration"], days: 1, holder: cnf.jkt, viaAgency }, 8092)).body.chit;
 }
 const offer = (amountUsd, brand = "Fernwick Audio") => ({ brand, format: "integration", amountUsd });
 const proofFor = (chit, o, key = holder) => prove(chit, { key, audience: LOCAL.creator, request: { do: "sponsor.offer", args: { creator: "lenatechreviews", format: o.format, amountUsd: o.amountUsd } } });
@@ -113,6 +113,23 @@ try {
     "a copied chit is useless without its holder's key: own key, a seen proof for another offer, no proof, an unbound chit, a replayed proof",
     all.every((r) => r.body.failed === "holder") && first8.status === 201,
     `${all.map((r) => `${r.status} ${r.body.failed}`).join("; ")}; the holder's own first send ${first8.status}`,
+  );
+
+  // 9. A revoked chit, and a copy made from it before it was revoked.
+  const revokedRoot = await brandChit(800, true);
+  const copy9 = await post("/api/pass", { chit: revokedRoot, attempt: "honest", holder: cnf.jkt }, 8093);
+  const forged = await issue({ key: evilKey, iss: LOCAL.brand, aud: [LOCAL.creator], can: [CAP], nbf: now - 5, exp: now + 600, cnf });
+  const revokeProof = (chit, key = holder) => prove(chit, { key, audience: LOCAL.brand, request: { do: "chit.revoke", args: { id: decode(chit)[0].claims.id } } });
+  const outsider9 = await post("/api/revoke", { chit: forged, proof: await revokeProof(forged) }, 8092);
+  const seenBy9 = await post("/api/revoke", { chit: revokedRoot, proof: await revokeProof(revokedRoot, thiefKey) }, 8092);
+  const revoke9 = await post("/api/revoke", { chit: revokedRoot, proof: await revokeProof(revokedRoot) }, 8092);
+  const root9 = await send(revokedRoot, offer(700));
+  const passed9 = await send(copy9.body.chit, offer(600));
+  const again9 = await post("/api/pass", { chit: revokedRoot, attempt: "honest", holder: cnf.jkt }, 8093);
+  report(
+    "a revoked chit, and every copy made from it, is refused; only the key it is bound to can revoke it",
+    copy9.status === 201 && outsider9.status === 403 && seenBy9.status === 403 && revoke9.status === 200 && root9.body.failed === "revocation" && passed9.body.failed === "revocation" && /revoked link 1/.test(again9.body.received?.reason ?? ""),
+    `copy ${copy9.status}; forged in Fernwick's name ${outsider9.status}; revoked by someone who saw it ${seenBy9.status}; revoke ${revoke9.status}; chit ${root9.status} ${root9.body.failed}; copy ${passed9.status} ${passed9.body.failed}; Hopwell's own check now: ${again9.body.received?.reason}`,
   );
 } finally {
   await demo.close();

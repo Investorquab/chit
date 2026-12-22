@@ -63,8 +63,11 @@ const outcome = await guard.run(copy, request, async () => ({ ok: true, offerId:
    `link 2 allows more than the link before: amountUsd 2,000 is more than 800`.
 4. **audience:** the last link names this site.
 5. **time:** it has started and has not ended (60 seconds of clock skew).
-6. **capability:** one capability covers this request's action and arguments.
-7. **holder:** a chit bound to a holder key (`cnf`) comes with a proof from that key for
+6. **revocation:** with `checkRevoked`, no link's issuer lists it at
+   `/.well-known/chit-revoked.json`. A list that cannot be read refuses the chit. Without
+   `checkRevoked`, this check passes and says it was not asked.
+7. **capability:** one capability covers this request's action and arguments.
+8. **holder:** a chit bound to a holder key (`cnf`) comes with a proof from that key for
    this site, this chit and this request, at most five minutes old. With
    `requireHolder`, an unbound chit is refused, so a copied chit is never enough.
 
@@ -81,14 +84,16 @@ given back when the action fails, unless it returns `{ ok: false, spendUse: true
 | `issue(claims)` | A new chit |
 | `narrow(chit, claims)` | Append a link; `verify` refuses it if it is wider |
 | `decode(chit)` | Read the links without checking them |
-| `verify(chit, { audience, request, resolveKey, now, proof, requireHolder })` | `{ ok, reason, failed, checks, chit, cap }` |
+| `verify(chit, { audience, request, resolveKey, now, proof, requireHolder, checkRevoked })` | `{ ok, reason, failed, checks, chit, cap }` |
 | `holderClaim(publicJwk)` | The `cnf` claim that binds a chit (in `issue` or `narrow`) to a holder key |
 | `prove(chit, { key, audience, request })` | The holder's proof for one request |
-| `CHECKS` | The seven checks, in order |
+| `CHECKS` | The eight checks, in order |
 | `inspect(chit, { resolveKey, audience?, request? })` | `verify`'s result plus every link in readable form; with no site or request, it checks what the chit itself names, at its own limits |
-| `createGuard({ origin, resolveKey, ledger, requireHolder })` | `check()` and `run(chit, request, action, { proof })` for a site action |
+| `createGuard({ origin, resolveKey, ledger, requireHolder, checkRevoked })` | `check()` and `run(chit, request, action, { proof })` for a site action |
 | `wellKnownKeyResolver({ allowLocal })` | Fetches key sets from public https origins only, at most 64 KB each, cached |
 | `staticKeyResolver(documents)` | Key sets you already hold |
+| `wellKnownRevocationResolver({ cacheSeconds })` | Reads each issuer's `REVOCATION_PATH`; 404 means none revoked, an unreadable list refuses |
+| `staticRevocationResolver(lists)`, `revocationDocument(entries)` | Revocations you already hold; the document to publish |
 | `covers(parent, child)`, `widening(parent, child)`, `allows(cap, request)` | The capability rules |
 
 ## What a chit does not do

@@ -33,9 +33,9 @@ export function useKey(verification, request) {
   return `${verification.chit.issuer} ${verification.chit.rootId} ${request.do}`;
 }
 
-export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger(), now, requireHolder = false } = {}) {
+export function createGuard({ origin, resolveKey, ledger = new MemoryUseLedger(), now, requireHolder = false, checkRevoked } = {}) {
   async function check(token, request, { proof } = {}) {
-    return verify(token, { audience: origin, request, resolveKey, now: typeof now === "function" ? now() : now, proof, requireHolder });
+    return verify(token, { audience: origin, request, resolveKey, now: typeof now === "function" ? now() : now, proof, requireHolder, checkRevoked });
   }
 
   /**

@@ -32,7 +32,7 @@ test("Fernwick links its chit to the inspector, which shows both signers' checks
   await page.locator("#verdict.is-ok").waitFor();
   assert.equal(await page.locator("#verdict").textContent(), "This chit passes every check.");
   assert.equal(new URL(page.url()).hash, "", "the chit leaves the address bar");
-  assert.equal(await page.locator("#checks .cp-check").count(), 7);
+  assert.equal(await page.locator("#checks .cp-check").count(), 8);
   assert.match(await page.locator("#checks .cp-check").last().textContent(), /holder · bound to key .*each request needs a proof/);
   assert.match(await page.locator("#links .i-link b").first().textContent(), /brand\.localhost:8092/);
 });
@@ -61,8 +61,8 @@ test("Hopwell's raised copy opens in the inspector with its wider link marked", 
   assert.match(await page.locator("#verdict").textContent(), /Refused at chain: link 2 allows more than the link before: amountUsd 2,000 is more than 800/);
   assert.equal(await page.locator(".i-link").count(), 2);
   assert.equal(await page.locator(".i-link.is-wider").count(), 1);
-  assert.equal(await page.locator("#checks .cp-check").count(), 7);
-  assert.equal(await page.locator("#checks .is-skipped").count(), 4);
+  assert.equal(await page.locator("#checks .cp-check").count(), 8);
+  assert.equal(await page.locator("#checks .is-skipped").count(), 5);
 });
 
 test("junk and empty input get a plain answer, and the page fits a phone", async () => {

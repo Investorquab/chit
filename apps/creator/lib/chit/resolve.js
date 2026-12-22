@@ -9,6 +9,8 @@ import { normalizeOrigin } from "./token.js";
 import { publicJwk } from "./keys.js";
 
 export const KEY_SET_PATH = "/.well-known/chit-keys.json";
+/** Where an issuer lists the chits it revoked: {"revoked": [{"id": "...", "at": 1798000000}]}. */
+export const REVOCATION_PATH = "/.well-known/chit-revoked.json";
 
 function findKey(document, { kid, alg }) {
   const entry = Array.isArray(document?.keys) ? document.keys.find((key) => key?.kid === kid) : null;
@@ -66,6 +68,65 @@ export function wellKnownKeyResolver({ fetchImpl = globalThis.fetch, cacheSecond
     }
     return findKey(document, { kid, alg });
   };
+}
+
+function findRevocation(document, id) {
+  const entry = Array.isArray(document?.revoked) ? document.revoked.find((item) => item?.id === id) : null;
+  return entry ? { revoked: true, ...(Number.isInteger(entry.at) ? { at: entry.at } : {}) } : { revoked: false };
+}
+
+/**
+ * Revocations from a fixed map, for tests: {origin: [id, ...]}.
+ */
+export function staticRevocationResolver(lists) {
+  return async ({ iss, id }) => ((lists[iss] ?? []).includes(id) ? { revoked: true } : { revoked: false });
+}
+
+/**
+ * Read each issuer's revocation list at <origin>/.well-known/chit-revoked.json.
+ *
+ * An issuer with no list (404) has revoked nothing. A list that cannot be read, because
+ * the site is down, too slow or answers something else, throws, and verify() refuses the
+ * chit: a site cannot be sure a chit still stands if it cannot ask.
+ *
+ * :param cacheSeconds: How long a fetched list is reused. Keep it short: revoking should
+ *   take effect quickly.
+ * Other options as for wellKnownKeyResolver.
+ */
+export function wellKnownRevocationResolver({ fetchImpl = globalThis.fetch, cacheSeconds = 30, timeoutMs = 5000, maxBytes = 65536, maxCached = 200, allowLocal = false } = {}) {
+  const cache = new Map();
+  return async ({ iss, id }) => {
+    const origin = normalizeOrigin(iss);
+    if (!allowLocal && !isPublicHttps(origin)) throw new Error("not a public https origin");
+    const cached = cache.get(origin);
+    let document = cached && cached.until > Date.now() ? cached.document : null;
+    if (!document) {
+      const response = await fetchImpl(origin + REVOCATION_PATH, {
+        redirect: "error",
+        credentials: "omit",
+        cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { accept: "application/json" },
+      });
+      if (response.status === 404) {
+        document = { revoked: [] };
+      } else {
+        if (!response.ok) throw new Error(`answered ${response.status}`);
+        const text = await readLimited(response, maxBytes);
+        if (text === null) throw new Error("list too large");
+        document = JSON.parse(text);
+        if (!Array.isArray(document?.revoked)) throw new Error("not a revocation list");
+      }
+      if (cache.size >= maxCached) cache.delete(cache.keys().next().value);
+      if (cacheSeconds > 0) cache.set(origin, { document, until: Date.now() + cacheSeconds * 1000 });
+    }
+    return findRevocation(document, id);
+  };
+}
+
+/** The document an issuer publishes at REVOCATION_PATH. */
+export function revocationDocument(entries) {
+  return { revoked: entries.map(({ id, at }) => ({ id, ...(Number.isInteger(at) ? { at } : {}) })) };
 }
 
 /** True for an https origin whose host is a domain name, not this machine or an IP. */

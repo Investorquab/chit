@@ -4,7 +4,7 @@
 import { SITES, LOCAL } from "../demo/sites.js";
 import { LenaDesk, el } from "../demo/lena-desk.js";
 import { HolderKey } from "../demo/holder-key.js";
-import { decode, verify, wellKnownKeyResolver } from "../lib/chit/index.js";
+import { decode, verify, wellKnownKeyResolver, wellKnownRevocationResolver } from "../lib/chit/index.js";
 
 const FORMAT_LABELS = { integration: "integrated mention", short: "short", dedicated: "dedicated video" };
 const STORE = "hopwell-chit";
@@ -175,6 +175,7 @@ export class AgencyPage {
       resolveKey: wellKnownKeyResolver({ allowLocal: SITES === LOCAL }),
       // Hopwell only passes the chit on; Lena's site checks the holder's proof.
       checkHolderProof: false,
+      checkRevoked: wellKnownRevocationResolver({ allowLocal: SITES === LOCAL, cacheSeconds: 0 }),
     });
     const lines = result.checks
       .filter((c) => c.id !== "capability")

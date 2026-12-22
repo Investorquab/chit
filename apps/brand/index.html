@@ -77,7 +77,11 @@
               <p class="small">This chit lets Hopwell Media pass on a narrower copy. See what an agency in the middle can and cannot do with it.</p>
               <a class="cp-btn is-outline" href="https://hopwell-agency.vercel.app/">Hand it to Hopwell ↗</a>
             </div>
-            <p id="inspect-chit" class="small" hidden><a href="https://sponsordesk-eight.vercel.app/inspect" target="_blank" rel="noopener">Inspect this chit: who signed it, what it allows, and the seven checks ↗</a></p>
+            <div id="revoke-box" class="revoke" hidden>
+              <button class="cp-btn is-outline" type="button" id="revoke">Revoke this chit</button>
+              <p id="revoke-message" class="small" role="status">Changed your mind? Fernwick lists it at <code>/.well-known/chit-revoked.json</code>, and Lena's site refuses it, and any copy Hopwell made, from then on.</p>
+            </div>
+            <p id="inspect-chit" class="small" hidden><a href="https://sponsordesk-eight.vercel.app/inspect" target="_blank" rel="noopener">Inspect this chit: who signed it, what it allows, and the eight checks ↗</a></p>
             <p class="small">On this demo anyone can play Fernwick's marketing manager. Fernwick's server is what limits them: it signs only within the brand's policy.</p>
           </div>
         </div>

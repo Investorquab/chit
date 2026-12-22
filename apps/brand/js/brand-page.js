@@ -8,6 +8,7 @@
 import { SITES } from "../demo/sites.js";
 import { LenaDesk, el, offerRequest } from "../demo/lena-desk.js";
 import { HolderKey } from "../demo/holder-key.js";
+import { decode } from "../lib/chit/token.js";
 
 const FORMAT_LABELS = { integration: "integrated mention", short: "short", dedicated: "dedicated video" };
 
@@ -212,7 +213,46 @@ export class BrandPage {
     if (show) box.querySelector("a").href = `${SITES.agency}/#chit=${current.chit}`;
     const inspect = document.querySelector("#inspect-chit");
     inspect.hidden = !current;
+    document.querySelector("#revoke-box").hidden = !current;
+    const revoke = document.querySelector("#revoke");
+    revoke.disabled = Boolean(current?.revoked);
+    revoke.textContent = current?.revoked ? "Revoked" : "Revoke this chit";
     if (current) inspect.querySelector("a").href = `${SITES.creator}/inspect#chit=${current.chit}`;
+  }
+
+  /** A proof from this page's key that it, the chit's holder, asks to revoke it. */
+  static async revokeProof(chit) {
+    const first = chit.split("~")[0];
+    const { id } = decode(first)[0].claims;
+    return HolderKey.prove(first, { audience: SITES.brand, request: { do: "chit.revoke", args: { id } } });
+  }
+
+  /** Ask Fernwick's server to revoke the current chit. The chit stays on the page, so
+   *  the visitor can watch Lena's site refuse it. */
+  static async revoke() {
+    const current = BrandPage.current;
+    if (!current) return;
+    const message = document.querySelector("#revoke-message");
+    const button = document.querySelector("#revoke");
+    button.disabled = true;
+    try {
+      const response = await fetch(new URL("../api/revoke", import.meta.url), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chit: current.chit, proof: await BrandPage.revokeProof(current.chit) }),
+      });
+      const body = await response.json().catch(() => ({ ok: false, reason: `Fernwick's server answered ${response.status}.` }));
+      if (!body.ok) {
+        message.textContent = body.reason;
+        button.disabled = false;
+        return;
+      }
+      BrandPage.keep({ ...current, revoked: true });
+      message.textContent = "Revoked. Try sending it in step 2: Lena's site now refuses it at the revocation check, and so would any copy Hopwell made.";
+    } catch {
+      message.textContent = "Fernwick's server could not be reached. The chit is not revoked.";
+      button.disabled = false;
+    }
   }
 
   // ---- wiring -----------------------------------------------------------------------
@@ -231,6 +271,7 @@ export class BrandPage {
       event.preventDefault();
       BrandPage.sendDirect(direct);
     });
+    document.querySelector("#revoke").addEventListener("click", () => BrandPage.revoke());
     document.querySelector("#resign").addEventListener("click", () => {
       BrandPage.forget();
       document.querySelector("#sign-message").hidden = true;
